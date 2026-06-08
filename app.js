@@ -1,9 +1,9 @@
 const [, , ...args] = process.argv;
-const [a, b] = args;
-if (!a || !b) {
-  console.error("Please provide two numbers as arguments");
+
+if (args.length === 0) {
+  console.error("❌ Error: Please provide some numbers to add up.");
   process.exit(1);
 }
-const sum = (a, b) => Number(a) + Number(b);
-console.log(sum(a, b));
-process.exit(0);
+
+const prod = args.reduce((tot, num) => tot * Number(num), 1);
+console.log(`The product is: ${prod}`);
