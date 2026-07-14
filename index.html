@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pure HTML — No CSS. No JS. Just HTML.</title>
+  <meta name="description" content="A visually stunning webpage built with zero CSS and zero JavaScript — pure HTML5 only." />
+</head>
+<body>
+
+  <header>
+    <h1>&#9733; Pure HTML &#9733;</h1>
+    <p><em>No CSS. No JavaScript. Just HTML.</em></p>
+    <hr />
+  </header>
+
+  <!-- Animated SVG Hero -->
+  <figure>
+    <svg width="700" height="260" viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated geometric art">
+
+      <!-- Background -->
+      <rect width="700" height="260" rx="18" fill="#0d0d1a" />
+
+      <!-- Rotating outer ring -->
+      <circle cx="350" cy="130" r="110" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="12 6" opacity="0.7">
+        <animateTransform attributeName="transform" type="rotate" from="0 350 130" to="360 350 130" dur="12s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- Counter-rotating middle ring -->
+      <circle cx="350" cy="130" r="80" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="8 4" opacity="0.6">
+        <animateTransform attributeName="transform" type="rotate" from="360 350 130" to="0 350 130" dur="8s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- Pulsing core -->
+      <circle cx="350" cy="130" r="45" fill="#1e1b4b" stroke="#818cf8" stroke-width="2">
+        <animate attributeName="r" values="45;52;45" dur="3s" repeatCount="indefinite" />
+        <animate attributeName="stroke-opacity" values="1;0.4;1" dur="3s" repeatCount="indefinite" />
+      </circle>
+
+      <!-- Center star/text -->
+      <text x="350" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#c4b5fd" font-weight="bold">
+        &lt;HTML&gt;
+        <animate attributeName="opacity" values="1;0.5;1" dur="2s" repeatCount="indefinite" />
+      </text>
+      <text x="350" y="140" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#67e8f9">
+        Only
+      </text>
+      <text x="350" y="156" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#c4b5fd">
+        &lt;/HTML&gt;
+        <animate attributeName="opacity" values="1;0.5;1" dur="2s" repeatCount="indefinite" />
+      </text>
+
+      <!-- Orbiting dot 1 -->
+      <circle r="7" fill="#f472b6">
+        <animateMotion dur="4s" repeatCount="indefinite">
+          <mpath href="#orbit1" />
+        </animateMotion>
+        <animate attributeName="opacity" values="1;0.6;1" dur="2s" repeatCount="indefinite" />
+      </circle>
+      <path id="orbit1" d="M 350,20 a 110,110 0 1,1 -0.1,0 z" fill="none" />
+
+      <!-- Orbiting dot 2 -->
+      <circle r="5" fill="#34d399">
+        <animateMotion dur="6s" repeatCount="indefinite" begin="2s">
+          <mpath href="#orbit2" />
+        </animateMotion>
+      </circle>
+      <path id="orbit2" d="M 350,50 a 80,80 0 1,0 0.1,0 z" fill="none" />
+
+      <!-- Orbiting dot 3 -->
+      <circle r="4" fill="#fbbf24">
+        <animateMotion dur="5s" repeatCount="indefinite" begin="1s">
+          <mpath href="#orbit1" />
+        </animateMotion>
+      </circle>
+
+      <!-- Twinkling stars -->
+      <circle cx="80" cy="40" r="2" fill="white">
+        <animate attributeName="opacity" values="0;1;0" dur="2.1s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="620" cy="60" r="1.5" fill="white">
+        <animate attributeName="opacity" values="0;1;0" dur="1.7s" repeatCount="indefinite" begin="0.5s"/>
+      </circle>
+      <circle cx="150" cy="200" r="2" fill="white">
+        <animate attributeName="opacity" values="0;1;0" dur="2.8s" repeatCount="indefinite" begin="1s"/>
+      </circle>
+      <circle cx="560" cy="190" r="1.5" fill="white">
+        <animate attributeName="opacity" values="0;1;0" dur="1.9s" repeatCount="indefinite" begin="0.3s"/>
+      </circle>
+      <circle cx="90" cy="150" r="1" fill="#c4b5fd">
+        <animate attributeName="opacity" values="0;1;0" dur="2.5s" repeatCount="indefinite" begin="1.2s"/>
+      </circle>
+      <circle cx="630" cy="130" r="1" fill="#67e8f9">
+        <animate attributeName="opacity" values="0;1;0" dur="3.1s" repeatCount="indefinite" begin="0.8s"/>
+      </circle>
+
+      <!-- Caption -->
+      <text x="350" y="248" text-anchor="middle" font-family="monospace" font-size="11" fill="#475569">
+        Animated with SVG SMIL — zero CSS, zero JS
+      </text>
+    </svg>
+    <figcaption>&#10024; All animation above is driven purely by SVG SMIL attributes &#10024;</figcaption>
+  </figure>
+
+  <hr />
+
+  <!-- Native interactive accordion using details/summary -->
+  <section>
+    <h2>&#128218; The HTML5 Element Showcase</h2>
+    <p>Click each section below — pure HTML interactivity, no JavaScript.</p>
+
+    <details open>
+      <summary><strong>&#128313; Text &amp; Typography</strong></summary>
+      <p>HTML has rich inline semantics baked in:</p>
+      <ul>
+        <li><mark>Highlighted text</mark> via <code>&lt;mark&gt;</code></li>
+        <li><abbr title="HyperText Markup Language">HTML</abbr> abbreviations via <code>&lt;abbr&gt;</code></li>
+        <li><kbd>Ctrl</kbd> + <kbd>S</kbd> — keyboard input via <code>&lt;kbd&gt;</code></li>
+        <li><del>Deleted</del> and <ins>inserted</ins> text</li>
+        <li>H<sub>2</sub>O and E = mc<sup>2</sup> — sub &amp; superscript</li>
+        <li><cite>The Feynman Lectures on Physics</cite> — citation</li>
+        <li><dfn>Semantic HTML</dfn> — defining a term</li>
+        <li><var>x</var> = <var>y</var> + 2 — variables</li>
+        <li><samp>404 Not Found</samp> — program output</li>
+        <li><bdo dir="rtl">This text runs right-to-left</bdo></li>
+      </ul>
+    </details>
+
+    <details>
+      <summary><strong>&#128313; Native Form Elements</strong></summary>
+      <form>
+        <fieldset>
+          <legend>&#9997; Your Details</legend>
+          <p>
+            <label for="name">Full Name:</label><br />
+            <input type="text" id="name" name="name" placeholder="Ada Lovelace" />
+          </p>
+          <p>
+            <label for="email">Email:</label><br />
+            <input type="email" id="email" name="email" placeholder="ada@example.com" />
+          </p>
+          <p>
+            <label for="range-skill">HTML Skill Level:</label><br />
+            <input type="range" id="range-skill" name="skill" min="0" max="100" value="80" />
+          </p>
+          <p>
+            <label for="color-pick">Favourite Color:</label>
+            <input type="color" id="color-pick" name="fav_color" value="#7c3aed" />
+          </p>
+          <p>
+            <label for="date-pick">Date:</label>
+            <input type="date" id="date-pick" name="date" />
+          </p>
+          <p>
+            <label>Preferences:</label><br />
+            <label><input type="checkbox" name="pref" value="semantic" checked /> Semantic HTML</label><br />
+            <label><input type="checkbox" name="pref" value="a11y" /> Accessibility</label><br />
+            <label><input type="checkbox" name="pref" value="perf" /> Performance</label>
+          </p>
+          <p>
+            <label>Experience:</label><br />
+            <label><input type="radio" name="exp" value="beginner" /> Beginner</label>
+            <label><input type="radio" name="exp" value="mid" checked /> Intermediate</label>
+            <label><input type="radio" name="exp" value="senior" /> Senior</label>
+          </p>
+          <p>
+            <label for="lang-select">Language:</label><br />
+            <select id="lang-select" name="lang">
+              <optgroup label="Markup">
+                <option>HTML</option>
+                <option>SVG</option>
+                <option>MathML</option>
+              </optgroup>
+              <optgroup label="Scripting">
+                <option>JavaScript</option>
+                <option>TypeScript</option>
+              </optgroup>
+            </select>
+          </p>
+          <p>
+            <label for="bio">Bio:</label><br />
+            <textarea id="bio" name="bio" rows="3" cols="40" placeholder="Tell us about yourself..."></textarea>
+          </p>
+          <button type="submit">Submit</button>
+          <button type="reset">Reset</button>
+        </fieldset>
+      </form>
+    </details>
+
+    <details>
+      <summary><strong>&#128313; Data &amp; Tables</strong></summary>
+      <table border="1" cellpadding="8" cellspacing="0">
+        <caption><strong>Top 5 HTML5 Features</strong></caption>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Feature</th>
+            <th scope="col">Year Introduced</th>
+            <th scope="col">Awesomeness</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td><code>&lt;canvas&gt;</code></td>
+            <td><time datetime="2004">2004</time></td>
+            <td><meter value="95" min="0" max="100">95%</meter></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><code>&lt;video&gt;</code> / <code>&lt;audio&gt;</code></td>
+            <td><time datetime="2007">2007</time></td>
+            <td><meter value="90" min="0" max="100">90%</meter></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><code>&lt;details&gt;</code></td>
+            <td><time datetime="2011">2011</time></td>
+            <td><meter value="85" min="0" max="100">85%</meter></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>SVG Integration</td>
+            <td><time datetime="2011">2011</time></td>
+            <td><meter value="99" min="0" max="100">99%</meter></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Semantic Elements</td>
+            <td><time datetime="2008">2008</time></td>
+            <td><meter value="88" min="0" max="100">88%</meter></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4"><em>All ratings are entirely subjective &#128521;</em></td>
+          </tr>
+        </tfoot>
+      </table>
+    </details>
+
+    <details>
+      <summary><strong>&#128313; Progress &amp; Meters</strong></summary>
+      <p>Native HTML progress and meter elements:</p>
+      <p>
+        <label>Page Load:</label><br />
+        <progress value="72" max="100">72%</progress> 72%
+      </p>
+      <p>
+        <label>Disk Usage:</label><br />
+        <meter value="0.63" optimum="0.3" high="0.75" low="0.4">63%</meter> 63%
+      </p>
+      <p>
+        <label>Battery:</label><br />
+        <meter value="0.9" min="0" max="1">90%</meter> 90%
+      </p>
+    </details>
+
+    <details>
+      <summary><strong>&#128313; Media &amp; Embed</strong></summary>
+      <p>HTML supports native media without plugins:</p>
+      <ul>
+        <li><code>&lt;video&gt;</code> — native video playback</li>
+        <li><code>&lt;audio&gt;</code> — native audio</li>
+        <li><code>&lt;picture&gt;</code> — responsive images</li>
+        <li><code>&lt;figure&gt;</code> + <code>&lt;figcaption&gt;</code> — semantic media</li>
+        <li><code>&lt;iframe&gt;</code> — embedded documents</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary><strong>&#128313; ASCII Art Gallery</strong></summary>
+      <pre>
+  ██╗  ██╗████████╗███╗   ███╗██╗
+  ██║  ██║╚══██╔══╝████╗ ████║██║
+  ███████║   ██║   ██╔████╔██║██║
+  ██╔══██║   ██║   ██║╚██╔╝██║██║
+  ██║  ██║   ██║   ██║ ╚═╝ ██║███████╗
+  ╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚═╝╚══════╝
+
+  The web's foundation since 1991.
+  Created by Sir Tim Berners-Lee.
+  Pure. Semantic. Powerful.
+      </pre>
+    </details>
+  </section>
+
+  <hr />
+
+  <!-- Blockquote section -->
+  <section>
+    <h2>&#128172; Words of Wisdom</h2>
+    <blockquote cite="https://www.w3.org/People/Berners-Lee/">
+      <p><em>"The Web as I envisaged it, we have not seen it yet. The future is still so much bigger than the past."</em></p>
+      <footer>— <cite>Sir Tim Berners-Lee</cite>, inventor of the World Wide Web</footer>
+    </blockquote>
+  </section>
+
+  <hr />
+
+  <!-- Another SVG: bar chart, SMIL animated -->
+  <section>
+    <h2>&#128202; Animated SVG Bar Chart</h2>
+    <p>Browser market share — drawn and animated in pure SVG HTML:</p>
+    <figure>
+      <svg width="500" height="220" viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Browser market share bar chart">
+        <rect width="500" height="220" rx="10" fill="#0f172a" />
+
+        <!-- Axes -->
+        <line x1="60" y1="10" x2="60" y2="180" stroke="#334155" stroke-width="1" />
+        <line x1="60" y1="180" x2="490" y2="180" stroke="#334155" stroke-width="1" />
+
+        <!-- Chrome bar -->
+        <rect x="75" y="180" width="50" height="0" fill="#4ade80" rx="3">
+          <animate attributeName="height" from="0" to="130" dur="1.2s" fill="freeze" begin="0.1s" />
+          <animate attributeName="y" from="180" to="50" dur="1.2s" fill="freeze" begin="0.1s" />
+        </rect>
+        <text x="100" y="198" text-anchor="middle" font-family="monospace" font-size="10" fill="#94a3b8">Chrome</text>
+        <text x="100" y="44" text-anchor="middle" font-family="monospace" font-size="10" fill="#4ade80">65%</text>
+
+        <!-- Safari bar -->
+        <rect x="155" y="180" width="50" height="0" fill="#38bdf8" rx="3">
+          <animate attributeName="height" from="0" to="74" dur="1.2s" fill="freeze" begin="0.3s" />
+          <animate attributeName="y" from="180" to="106" dur="1.2s" fill="freeze" begin="0.3s" />
+        </rect>
+        <text x="180" y="198" text-anchor="middle" font-family="monospace" font-size="10" fill="#94a3b8">Safari</text>
+        <text x="180" y="100" text-anchor="middle" font-family="monospace" font-size="10" fill="#38bdf8">37%</text>
+
+        <!-- Firefox bar -->
+        <rect x="235" y="180" width="50" height="0" fill="#f97316" rx="3">
+          <animate attributeName="height" from="0" to="30" dur="1.2s" fill="freeze" begin="0.5s" />
+          <animate attributeName="y" from="180" to="150" dur="1.2s" fill="freeze" begin="0.5s" />
+        </rect>
+        <text x="260" y="198" text-anchor="middle" font-family="monospace" font-size="10" fill="#94a3b8">Firefox</text>
+        <text x="260" y="144" text-anchor="middle" font-family="monospace" font-size="10" fill="#f97316">15%</text>
+
+        <!-- Edge bar -->
+        <rect x="315" y="180" width="50" height="0" fill="#a78bfa" rx="3">
+          <animate attributeName="height" from="0" to="20" dur="1.2s" fill="freeze" begin="0.7s" />
+          <animate attributeName="y" from="180" to="160" dur="1.2s" fill="freeze" begin="0.7s" />
+        </rect>
+        <text x="340" y="198" text-anchor="middle" font-family="monospace" font-size="10" fill="#94a3b8">Edge</text>
+        <text x="340" y="154" text-anchor="middle" font-family="monospace" font-size="10" fill="#a78bfa">10%</text>
+
+        <!-- Other bar -->
+        <rect x="395" y="180" width="50" height="0" fill="#fb7185" rx="3">
+          <animate attributeName="height" from="0" to="10" dur="1.2s" fill="freeze" begin="0.9s" />
+          <animate attributeName="y" from="180" to="170" dur="1.2s" fill="freeze" begin="0.9s" />
+        </rect>
+        <text x="420" y="198" text-anchor="middle" font-family="monospace" font-size="10" fill="#94a3b8">Other</text>
+        <text x="420" y="164" text-anchor="middle" font-family="monospace" font-size="10" fill="#fb7185">5%</text>
+
+        <!-- Y-axis labels -->
+        <text x="55" y="184" text-anchor="end" font-family="monospace" font-size="9" fill="#64748b">0%</text>
+        <text x="55" y="130" text-anchor="end" font-family="monospace" font-size="9" fill="#64748b">33%</text>
+        <text x="55" y="77" text-anchor="end" font-family="monospace" font-size="9" fill="#64748b">66%</text>
+        <text x="55" y="23" text-anchor="end" font-family="monospace" font-size="9" fill="#64748b">100%</text>
+      </svg>
+      <figcaption>Browser market share — SMIL-animated bars, pure HTML/SVG</figcaption>
+    </figure>
+  </section>
+
+  <hr />
+
+  <!-- Definition list -->
+  <section>
+    <h2>&#128218; HTML Glossary</h2>
+    <dl>
+      <dt><dfn>Semantic HTML</dfn></dt>
+      <dd>Using elements that carry meaning, like <code>&lt;article&gt;</code>, <code>&lt;nav&gt;</code>, or <code>&lt;time&gt;</code>.</dd>
+
+      <dt><dfn>SMIL</dfn></dt>
+      <dd><abbr title="Synchronized Multimedia Integration Language">SMIL</abbr> — the animation language built into SVG, requiring no CSS or JavaScript.</dd>
+
+      <dt><dfn>ARIA</dfn></dt>
+      <dd><abbr title="Accessible Rich Internet Applications">ARIA</abbr> attributes make web content accessible to assistive technologies.</dd>
+
+      <dt><dfn>Polyglot markup</dfn></dt>
+      <dd>HTML5 that is also valid XHTML5, ensuring maximum parser compatibility.</dd>
+    </dl>
+  </section>
+
+  <hr />
+
+  <footer>
+    <p>
+      Built with <strong>zero CSS</strong> and <strong>zero JavaScript</strong> &#9889;<br />
+      <small>HTML5 &#8226; SVG SMIL &#8226; Semantic Markup &#8226; Native Browser Power</small>
+    </p>
+    <address>
+      Crafted by <a rel="author" href="#">Antigravity AI</a> &mdash;
+      <time datetime="2026-06-24">June 24, 2026</time>
+    </address>
+  </footer>
+
+</body>
+</html>
