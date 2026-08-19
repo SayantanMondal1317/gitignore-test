@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESC201 Virtual lab demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e1e; color: #fff; margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { margin: 0; font-size: 1.8rem; color: #4CAF50; }
+        .header p.credit { margin: 5px 0 5px 0; font-size: 0.95rem; color: #ffeb3b; font-style: italic; }
+        
+        .toolbar {
+            display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;
+            align-items: center; width: 100%; max-width: 1300px;
+        }
+
+        .toolbar-row {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+            background: #2d2d2d; padding: 10px; border-radius: 8px; border: 1px solid #444;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3); width: max-content;
+        }
+
+        .tool-btn {
+            background: #444; color: white; border: 2px solid #555; padding: 8px 12px;
+            border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .tool-btn.active { background: #ffcc00; color: #000 !important; border-color: #ffaa00 !important; }
+        .tool-btn:hover:not(.active) { background: #555; }
+
+        .combo-group {
+            display: flex; align-items: stretch; background: #444; border: 2px solid #555; border-radius: 4px;
+        }
+        .combo-group .tool-btn { border: none; border-radius: 4px 0 0 4px; margin: 0; }
+        .combo-group select, .combo-group input { 
+            background: #333; color: #ffcc80; border: none; border-left: 1px solid #222; 
+            padding: 0 5px; font-weight: bold; cursor: pointer; outline: none; flex-shrink: 0;
+        }
+        .combo-group select { border-radius: 0 4px 4px 0; min-width: 55px; }
+        .combo-group input { text-align: center; border-radius: 0; width: 45px; }
+        
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        .dashboard { display: grid; grid-template-columns: 320px 1fr; gap: 20px; max-width: 1100px; width: 100%; align-items: start; }
+        .controls-column { display: flex; flex-direction: column; gap: 15px; }
+
+        .panel {
+            background: #2d2d2d; border-radius: 8px; padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 1px solid #444;
+        }
+        .panel h2 { margin: 0 0 10px 0; font-size: 1rem; color: #aaa; text-transform: uppercase; border-bottom: 1px solid #444; padding-bottom: 5px; }
+
+        .control-group { margin-bottom: 10px; display: flex; flex-direction: column; }
+        .control-group label { font-size: 0.85rem; margin-bottom: 3px; color: #ccc; }
+        .val-display { font-weight: bold; float: right; }
+        .val-ch1 { color: #00ff00; } .val-ch2 { color: #00ffff; } .val-gen { color: #4fc3f7; }
+        
+        select, input[type="range"] { width: 100%; background: #444; color: white; border: none; padding: 4px; border-radius: 4px; }
+        input[type="range"] { -webkit-appearance: none; height: 6px; background: #555; outline: none; margin-top: 5px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #ddd; cursor: pointer; }
+        #sl-vdiv1::-webkit-slider-thumb, #sl-pos1::-webkit-slider-thumb { background: #00ff00; }
+        #sl-vdiv2::-webkit-slider-thumb, #sl-pos2::-webkit-slider-thumb { background: #00ffff; }
+        #sl-dc-volts-pos::-webkit-slider-thumb { background: #ff5252; }
+        #sl-dc-volts-neg::-webkit-slider-thumb { background: #1e88e5; }
+        .pot-slider::-webkit-slider-thumb { background: #e91e63 !important; }
+
+        .oscilloscope {
+            background: #001100; border: 3px solid #111; border-radius: 8px; padding: 5px;
+            box-shadow: inset 0 0 20px rgba(0,255,0,0.1); position: relative;
+        }
+        canvas { background: #000; display: block; width: 100%; height: 260px; cursor: crosshair; }
+
+        .breadboard-container { background: #1e1e1e; margin-bottom: 20px; display: flex; justify-content: center; width: 100%; }
+        svg { background: #1e1e1e; cursor: crosshair; user-select: none; }
+        
+        .hole { pointer-events: all; fill: #cfd8dc; stroke: #90a4ae; stroke-width: 1; transition: fill 0.1s; cursor: pointer; }
+        .hole:hover { fill: #ffeb3b; stroke: #f57f17; }
+        .hole.selected { fill: #ff9800; stroke: #e65100; stroke-width: 2; }
+
+        #clips-layer { pointer-events: none; } 
+        #components-layer > g { pointer-events: none; } 
+        svg.interact-mode #components-layer > g { pointer-events: all; cursor: pointer; } 
+        svg.delete-mode #components-layer > g { pointer-events: all; cursor: crosshair; } 
+
+        /* Bode Plot Modal */
+        #bode-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 100; justify-content: center; align-items: center;
+        }
+        .bode-content {
+            background: #222; padding: 20px; border-radius: 8px; border: 2px solid #555;
+            width: 800px; max-width: 95%; text-align: center;
+        }
+        .bode-close {
+            background: #ff5252; color: #fff; border: none; padding: 8px 20px;
+            border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>ESC201 Virtual lab demo</h1>
+        <p class="credit">Created by R. S. Ashwin Kumar using Gemini</p>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+        <!-- ROW 1: Building Tools -->
+        <div class="toolbar-row">
+            <button class="tool-btn" data-tool="pointer" title="Hover & scroll or drag to turn pots, double-click to edit">Interact</button>
+            <div style="width: 1px; height: 25px; background: #555; margin: 0 5px;"></div>
+
+            <div class="combo-group">
+                <button class="tool-btn active" data-tool="wire">Wire</button>
+                <select id="sel-wire-color" style="color: #fff;">
+                    <option value="#222" style="color: #ccc;">Black</option>
+                    <option value="#e53935" style="color: #ff5252;">Red</option>
+                    <option value="#1e88e5" style="color: #4fc3f7;">Blue</option>
+                    <option value="#4CAF50" style="color: #69f0ae;">Green</option>
+                </select>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="resistor" style="color: #ffcc80;">Resistor</button>
+                <input type="number" id="inp-res-val" value="10" step="any" style="color: #ffcc80;">
+                <select id="sel-res-unit" style="color: #ffcc80;">
+                    <option value="1">Ω</option>
+                    <option value="1000" selected>kΩ</option>
+                    <option value="1000000">MΩ</option>
+                </select>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="capacitor" style="color: #4fc3f7;">Capacitor</button>
+                <input type="number" id="inp-cap-val" value="1" step="any" style="color: #4fc3f7;">
+                <select id="sel-cap-unit" style="color: #4fc3f7;">
+                    <option value="1e-12">pF</option>
+                    <option value="1e-9">nF</option>
+                    <option value="1e-6" selected>µF</option>
+                    <option value="1e-3">mF</option>
+                </select>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="inductor" style="color: #b39ddb;">Inductor</button>
+                <input type="number" id="inp-ind-val" value="10" step="any" style="color: #b39ddb;">
+                <select id="sel-ind-unit" style="color: #b39ddb;">
+                    <option value="1e-6">µH</option>
+                    <option value="1e-3" selected>mH</option>
+                    <option value="1">H</option>
+                </select>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="pot" style="color: #e91e63;">Potentiometer</button>
+                <input type="number" id="inp-pot-val" value="10" step="any" style="color: #e91e63;">
+                <select id="sel-pot-unit" style="color: #e91e63;">
+                    <option value="1">Ω</option>
+                    <option value="1000" selected>kΩ</option>
+                    <option value="1000000">MΩ</option>
+                </select>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="opamp" style="color: #fff;">Op-Amp (741)</button>
+            </div>
+            <div class="combo-group">
+                <button class="tool-btn" data-tool="diffamp" style="color: #00bcd4;">Diff-Amp</button>
+            </div>
+        </div>
+
+        <!-- ROW 2: Utility Tools -->
+        <div class="toolbar-row" style="background: #222; border-color: #333;">
+            <button class="tool-btn" data-tool="delete" style="color: #ff5252; border-color: #ff5252;">Delete</button>
+            <button class="tool-btn" id="btn-undo" style="background: #e67e22; border-color: #f39c12; margin-left: 5px;">Undo</button>
+            <button class="tool-btn" id="btn-clear" style="background: #790000; border-color: #550000; margin-left: 5px;">Clear All</button>
+            <div style="width: 1px; height: 25px; background: #444; margin: 0 10px;"></div>
+            <button class="tool-btn" id="btn-bode" style="background: #8e44ad; border-color: #9b59b6;">Bode Plot</button>
+        </div>
+    </div>
+
+    <div class="breadboard-container">
+        <svg id="board" width="1020" height="420">
+            <defs>
+                <filter id="drop-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="2" dy="4" stdDeviation="2" flood-opacity="0.5"/>
+                </filter>
+                <filter id="cable-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="3" dy="5" stdDeviation="3" flood-opacity="0.6"/>
+                </filter>
+            </defs>
+            <g id="bg-layer"></g>
+            <g id="components-layer"></g>
+            <g id="clips-layer"></g>
+        </svg>
+    </div>
+
+    <div class="dashboard">
+        <div class="controls-column">
+            <div class="panel">
+                <h2>Dual DC Supply</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="control-group" style="margin-bottom: 0;">
+                        <label>V+ Output <span id="lbl-dc-volts-pos" class="val-display" style="color:#ff5252;">15.0 V</span></label>
+                        <input type="range" id="sl-dc-volts-pos" min="0" max="24" value="15.0" step="0.5">
+                    </div>
+                    <div class="control-group" style="margin-bottom: 0;">
+                        <label>V- Output <span id="lbl-dc-volts-neg" class="val-display" style="color:#1e88e5;">-15.0 V</span></label>
+                        <input type="range" id="sl-dc-volts-neg" min="-24" max="0" value="-15.0" step="0.5">
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" id="pot-panel" style="display:none;">
+                <h2 style="color:#e91e63;">Potentiometer Knobs</h2>
+                <div id="pot-sliders-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            </div>
+
+            <div class="panel">
+                <h2>Function Gen <span style="font-size:0.7rem; color:#666;">(50Ω)</span></h2>
+                <div class="control-group">
+                    <label>Waveform</label>
+                    <select id="sel-ac-type">
+                        <option value="sine">Sine Wave</option>
+                        <option value="square">Square Wave</option>
+                        <option value="triangle">Triangle Wave</option>
+                        <option value="ramp">Ramp</option>
+                        <option value="pulse">Pulse</option>
+                        <option value="ttl">TTL</option>
+                        <option value="cmos">CMOS</option>
+                    </select>
+                </div>
+                <div class="control-group" id="grp-duty" style="display:none;">
+                    <label><span id="lbl-duty-text">Duty Cycle</span> <span id="lbl-duty" class="val-display val-gen">50 %</span></label>
+                    <input type="range" id="sl-duty" min="1" max="99" value="50" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Frequency <span id="lbl-ac-freq" class="val-display val-gen">10 Hz</span></label>
+                    <input type="range" id="sl-ac-freq" min="1" max="8" value="1" step="0.01">
+                </div>
+                <div class="control-group" style="margin-bottom: 10px;">
+                    <label>Amplitude (Peak) <span id="lbl-ac-amp" class="val-display val-gen">5.0 V</span></label>
+                    <input type="range" id="sl-ac-amp" min="0.5" max="15" value="5" step="0.5">
+                </div>
+                <div class="control-group" style="margin-bottom: 10px;">
+                    <label>DC Offset <span id="lbl-ac-offset" class="val-display val-gen">0.0 V</span></label>
+                    <input type="range" id="sl-ac-offset" min="-10" max="10" value="0" step="0.1">
+                </div>
+                <div class="control-group" style="margin-bottom: 0;">
+                    <label>Added Noise <span id="lbl-ac-noise" class="val-display val-gen">0 %</span></label>
+                    <input type="range" id="sl-ac-noise" min="0" max="100" value="0" step="1">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #444; padding-bottom:5px;">
+                    <h2 style="border:none; margin:0; padding:0;">Oscilloscope Controls</h2>
+                    <button id="btn-pause" style="background:#555; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:0.75rem;">PAUSE</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="control-group">
+                        <label>CH1 Volts/Div <span id="lbl-vdiv1" class="val-display val-ch1">2 V</span></label>
+                        <input type="range" id="sl-vdiv1" min="0.1" max="10" value="2" step="0.1">
+                        <div style="display: flex; gap: 5px; margin-top: 5px;">
+                            <select id="sel-cpl1" style="flex:1; background:#333; color:#fff; font-size:0.75rem; padding:2px;"><option value="dc">DC</option><option value="ac">AC</option></select>
+                            <label style="display:flex; align-items:center; background:#333; padding:0 5px; border-radius:4px; font-size:0.75rem; cursor:pointer;"><input type="checkbox" id="chk-inv1" style="margin:0 3px 0 0;"> Inv</label>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>CH2 Volts/Div <span id="lbl-vdiv2" class="val-display val-ch2">2 V</span></label>
+                        <input type="range" id="sl-vdiv2" min="0.1" max="10" value="2" step="0.1">
+                        <div style="display: flex; gap: 5px; margin-top: 5px;">
+                            <select id="sel-cpl2" style="flex:1; background:#333; color:#fff; font-size:0.75rem; padding:2px;"><option value="dc">DC</option><option value="ac">AC</option></select>
+                            <label style="display:flex; align-items:center; background:#333; padding:0 5px; border-radius:4px; font-size:0.75rem; cursor:pointer;"><input type="checkbox" id="chk-inv2" style="margin:0 3px 0 0;"> Inv</label>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                    <div class="control-group">
+                        <label>CH1 Pos (div) <span id="lbl-pos1" class="val-display val-ch1">0.0</span></label>
+                        <input type="range" id="sl-pos1" min="-4" max="4" value="0" step="0.1">
+                    </div>
+                    <div class="control-group">
+                        <label>CH2 Pos (div) <span id="lbl-pos2" class="val-display val-ch2">0.0</span></label>
+                        <input type="range" id="sl-pos2" min="-4" max="4" value="0" step="0.1">
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Time/Div <span id="lbl-tdiv" class="val-display">20 ms</span></label>
+                    <input type="range" id="sl-tdiv" min="0" max="29" value="22" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Trigger Level <span id="lbl-trig-lvl" class="val-display">0.0 V</span></label>
+                    <input type="range" id="sl-trig-lvl" min="-10" max="10" value="0" step="0.1">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 0;">
+                    <div class="control-group">
+                        <label>Display</label>
+                        <select id="sel-disp-mode">
+                            <option value="yt">Y-T</option>
+                            <option value="xy">X-Y</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Edge</label>
+                        <select id="sel-trig-edge"><option value="rising">Rise</option><option value="falling">Fall</option></select>
+                    </div>
+                    <div class="control-group">
+                        <label>Mode</label>
+                        <select id="sel-trig-mode"><option value="auto">Auto</option><option value="normal">Norm</option></select>
+                    </div>
+                </div>
+                
+                <div style="border-top: 1px solid #444; margin-top: 10px; padding-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <label style="font-size: 0.85rem; color: #ccc;">Cursors</label>
+                        <select id="sel-cursor-mode" style="width: auto; padding: 2px 5px; font-size: 0.8rem;">
+                            <option value="none">Off</option>
+                            <option value="time">Time (X)</option>
+                            <option value="voltage">Voltage (Y)</option>
+                        </select>
+                    </div>
+                    <div id="cursor-controls" style="display:none; flex-direction: column; gap: 5px;">
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <span style="color:#ff9800; font-size:12px; font-weight:bold;">C1</span>
+                            <button class="tool-btn" id="btn-c1-dec" style="padding:2px 8px;">&lt;</button>
+                            <input type="range" id="sl-c1" min="0" max="1000" value="250" style="flex:1;">
+                            <button class="tool-btn" id="btn-c1-inc" style="padding:2px 8px;">&gt;</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <span style="color:#00ffff; font-size:12px; font-weight:bold;">C2</span>
+                            <button class="tool-btn" id="btn-c2-dec" style="padding:2px 8px;">&lt;</button>
+                            <input type="range" id="sl-c2" min="0" max="1000" value="750" style="flex:1;">
+                            <button class="tool-btn" id="btn-c2-inc" style="padding:2px 8px;">&gt;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="panel" style="display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 5px;">
+                    <h2 style="border:none; margin:0; color: #ffeb3b;">Digital Multimeter</h2>
+                    <select id="sel-dmm-mode" style="width: auto; padding: 2px 5px; font-size: 0.8rem;">
+                        <option value="dc">DC Voltage</option>
+                        <option value="ac">AC Voltage (RMS)</option>
+                        <option value="ohm">Resistance (Ω)</option>
+                    </select>
+                </div>
+                <div id="dmm-display" style="background: #9eaba0; color: #212121; font-family: monospace; font-size: 2.2rem; font-weight: bold; padding: 8px 15px; border-radius: 4px; box-shadow: inset 0 0 10px rgba(0,0,0,0.3); text-align: right; margin-bottom: 0;">
+                    0.000 V
+                </div>
+            </div>
+
+            <div class="panel" style="display: flex; flex-direction: column; flex: 1;">
+                <h2 style="border:none; margin-bottom:5px; color: #4fc3f7;">Digital Oscilloscope</h2>
+                <div class="oscilloscope" style="flex: 1;">
+                    <canvas id="scope-canvas" width="600" height="260"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bode Plot Overlay -->
+    <div id="bode-modal">
+        <div class="bode-content">
+            <h2 style="margin-top:0; color:#b39ddb;">Bode Plot (CH2 / CH1)</h2>
+            <canvas id="bode-canvas" width="760" height="400" style="background:#000; border-radius:4px;"></canvas>
+            <br>
+            <button id="btn-close-bode" class="bode-close">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const svg = document.getElementById('board');
+        const bgLayer = document.getElementById('bg-layer');
+        const compLayer = document.getElementById('components-layer');
+        const clipsLayer = document.getElementById('clips-layer');
+        
+        const canvas = document.getElementById('scope-canvas');
+        const ctx = canvas.getContext('2d');
+        const bodeCanvas = document.getElementById('bode-canvas');
+        const bodeCtx = bodeCanvas.getContext('2d');
+        const dmmDisplay = document.getElementById('dmm-display');
+        
+        function bindSlider(id, labelId, formatFn) {
+            const slider = document.getElementById(id);
+            const label = document.getElementById(labelId);
+            slider.addEventListener('input', (e) => label.innerText = formatFn(parseFloat(e.target.value)));
+            return slider;
+        }
+
+        const slAcFreq = document.getElementById('sl-ac-freq');
+        const lblAcFreq = document.getElementById('lbl-ac-freq');
+        slAcFreq.addEventListener('input', (e) => {
+            let f = Math.pow(10, parseFloat(e.target.value));
+            if (f >= 1000000) lblAcFreq.innerText = (f/1000000).toFixed(2) + ' MHz';
+            else if (f >= 1000) lblAcFreq.innerText = (f/1000).toFixed(2) + ' kHz';
+            else lblAcFreq.innerText = Math.round(f) + ' Hz';
+        });
+
+        const slDuty = bindSlider('sl-duty', 'lbl-duty', v => v + ' %');
+        const slAcNoise = bindSlider('sl-ac-noise', 'lbl-ac-noise', v => v.toFixed(0) + ' %');
+
+        const tdivs = [
+            1e-9, 2e-9, 5e-9,          // 1ns, 2ns, 5ns     (0-2)
+            10e-9, 20e-9, 50e-9,       // 10ns, 20ns, 50ns  (3-5)
+            100e-9, 200e-9, 500e-9,    // 100ns, 200ns, 500ns (6-8)
+            1e-6, 2e-6, 5e-6,          // 1us, 2us, 5us (9-11)
+            10e-6, 20e-6, 50e-6,       // 10us, 20us, 50us (12-14)
+            100e-6, 200e-6, 500e-6,    // 100us, 200us, 500us (15-17)
+            1e-3, 2e-3, 5e-3,          // 1ms, 2ms, 5ms (18-20)
+            10e-3, 20e-3, 50e-3,       // 10ms, 20ms, 50ms (21-23)
+            100e-3, 200e-3, 500e-3,    // 100ms, 200ms, 500ms (24-26)
+            1, 2, 5                    // 1s, 2s, 5s (27-29)
+        ];
+        const slTDiv = document.getElementById('sl-tdiv');
+        const lblTDiv = document.getElementById('lbl-tdiv');
+        function getTimebaseString() {
+            let t = tdivs[parseInt(slTDiv.value)];
+            if (t < 1e-6) return (t * 1e9).toFixed(0) + ' ns/div';
+            if (t < 1e-3) return (t * 1e6).toFixed(0) + ' µs/div';
+            if (t < 1) return (t * 1e3).toFixed(0) + ' ms/div';
+            return t.toFixed(0) + ' s/div';
+        }
+        slTDiv.addEventListener('input', () => { lblTDiv.innerText = getTimebaseString().replace('/div', ''); });
+
+        const slDcVoltsPos = bindSlider('sl-dc-volts-pos', 'lbl-dc-volts-pos', v => v.toFixed(1) + ' V');
+        const slDcVoltsNeg = bindSlider('sl-dc-volts-neg', 'lbl-dc-volts-neg', v => v.toFixed(1) + ' V');
+        const slAcAmp = bindSlider('sl-ac-amp', 'lbl-ac-amp', v => v.toFixed(1) + ' V');
+        const slAcOffset = bindSlider('sl-ac-offset', 'lbl-ac-offset', v => v.toFixed(1) + ' V');
+        const slVDiv1 = bindSlider('sl-vdiv1', 'lbl-vdiv1', v => v.toFixed(1) + ' V');
+        const slVDiv2 = bindSlider('sl-vdiv2', 'lbl-vdiv2', v => v.toFixed(1) + ' V');
+        const slPos1 = bindSlider('sl-pos1', 'lbl-pos1', v => (v > 0 ? '+' : '') + v.toFixed(1));
+        const slPos2 = bindSlider('sl-pos2', 'lbl-pos2', v => (v > 0 ? '+' : '') + v.toFixed(1));
+        const slTrigLvl = bindSlider('sl-trig-lvl', 'lbl-trig-lvl', v => v.toFixed(1) + ' V');
+        
+        const selDispMode = document.getElementById('sel-disp-mode');
+        const selEdge = document.getElementById('sel-trig-edge');
+        const selMode = document.getElementById('sel-trig-mode');
+        const selAcType = document.getElementById('sel-ac-type');
+        
+        selAcType.addEventListener('change', () => {
+            const val = selAcType.value;
+            if (['square', 'pulse', 'ttl', 'cmos', 'ramp'].includes(val)) {
+                document.getElementById('grp-duty').style.display = 'flex';
+                document.getElementById('lbl-duty-text').innerText = (val === 'ramp') ? 'Symmetry' : 'Duty Cycle';
+            } else {
+                document.getElementById('grp-duty').style.display = 'none';
+            }
+        });
+
+        const selCursorMode = document.getElementById('sel-cursor-mode');
+        const cursorControls = document.getElementById('cursor-controls');
+        const slC1 = document.getElementById('sl-c1');
+        const slC2 = document.getElementById('sl-c2');
+        
+        selCursorMode.addEventListener('change', (e) => {
+            cursorControls.style.display = e.target.value === 'none' ? 'none' : 'flex';
+        });
+        document.getElementById('btn-c1-dec').addEventListener('click', () => { slC1.value = Math.max(0, parseInt(slC1.value) - 2); });
+        document.getElementById('btn-c1-inc').addEventListener('click', () => { slC1.value = Math.min(1000, parseInt(slC1.value) + 2); });
+        document.getElementById('btn-c2-dec').addEventListener('click', () => { slC2.value = Math.max(0, parseInt(slC2.value) - 2); });
+        document.getElementById('btn-c2-inc').addEventListener('click', () => { slC2.value = Math.min(1000, parseInt(slC2.value) + 2); });
+
+        const inpResVal = document.getElementById('inp-res-val');
+        const selResUnit = document.getElementById('sel-res-unit');
+        const inpCapVal = document.getElementById('inp-cap-val');
+        const selCapUnit = document.getElementById('sel-cap-unit');
+        const inpIndVal = document.getElementById('inp-ind-val');
+        const selIndUnit = document.getElementById('sel-ind-unit');
+        const inpPotVal = document.getElementById('inp-pot-val');
+        const selPotUnit = document.getElementById('sel-pot-unit');
+        
+        const selWireColor = document.getElementById('sel-wire-color');
+        const selDmmMode = document.getElementById('sel-dmm-mode');
+
+        let currentTool = 'wire';
+        let firstHole = null;
+        let actionStack = []; 
+        let isPaused = false;
+        let globalPotCounter = 1;
+        
+        let pinDcPos = null, pinDcNeg = null, pinDcGnd = null;
+        let pinAcPos = null, pinAcNeg = null;
+        let pinDmmPos = null, pinDmmNeg = null;
+        let pinCh1 = null, pinCh2 = null, pinScopeGnd = null;
+        
+        let components = []; 
+        let activeNodes = [];
+        let nodeToIndex = {};
+        
+        let nodeVoltages = new Array(300).fill(0); 
+        let prevVoltages = new Array(300).fill(0); 
+        
+        let simTime = 0;
+        let scopeState = 'WAIT'; 
+        let scopeBuffer1 = [], scopeBuffer2 = [];
+        let waitTimer = 0, deadTimer = 0, lastTrigVolts = 0;
+        const SCOPE_WIDTH = canvas.width;
+
+        let dmmFrames = []; 
+        let lastDmmUITime = 0;
+        let v1_avg = 0; let v2_avg = 0;
+
+        document.getElementById('btn-pause').addEventListener('click', (e) => {
+            isPaused = !isPaused;
+            e.target.innerText = isPaused ? "RESUME" : "PAUSE";
+            e.target.style.background = isPaused ? "#f39c12" : "#555";
+        });
+
+        function getPinValue(tool) {
+            if (tool === 'dc_pos') return pinDcPos; if (tool === 'dc_neg') return pinDcNeg; if (tool === 'dc_gnd') return pinDcGnd;
+            if (tool === 'ac_pos') return pinAcPos; if (tool === 'ac_neg') return pinAcNeg;
+            if (tool === 'dmm_pos') return pinDmmPos; if (tool === 'dmm_neg') return pinDmmNeg;
+            if (tool === 'ch1') return pinCh1; if (tool === 'ch2') return pinCh2;
+            if (tool === 'scope_gnd') return pinScopeGnd;
+            return null;
+        }
+
+        function setPinValue(tool, val) {
+            if (tool === 'dc_pos') pinDcPos = val; if (tool === 'dc_neg') pinDcNeg = val; if (tool === 'dc_gnd') pinDcGnd = val;
+            if (tool === 'ac_pos') pinAcPos = val; if (tool === 'ac_neg') pinAcNeg = val;
+            if (tool === 'dmm_pos') pinDmmPos = val; if (tool === 'dmm_neg') pinDmmNeg = val;
+            if (tool === 'ch1') pinCh1 = val; if (tool === 'ch2') pinCh2 = val;
+            if (tool === 'scope_gnd') pinScopeGnd = val;
+        }
+
+        function resetTerminalVisuals() {
+            document.querySelectorAll('.term-ring').forEach(c => {
+                c.setAttribute('stroke', '#555'); c.setAttribute('stroke-width', 2);
+            });
+        }
+
+        const inputs = [inpResVal, selResUnit, inpCapVal, selCapUnit, inpIndVal, selIndUnit, inpPotVal, selPotUnit];
+        inputs.forEach(inp => inp.addEventListener('input', (e) => {
+            const btn = e.target.parentElement.querySelector('button');
+            if(btn) btn.click();
+        }));
+
+        const clampInput = (el, minVal) => {
+            el.addEventListener('change', () => {
+                let val = parseFloat(el.value);
+                if (isNaN(val) || val < minVal) el.value = minVal;
+            });
+        };
+        clampInput(inpResVal, 0.01);
+        clampInput(inpCapVal, 0.001);
+        clampInput(inpIndVal, 0.001);
+        clampInput(inpPotVal, 0.01);
+
+        selWireColor.addEventListener('change', () => document.querySelector('[data-tool="wire"]').click());
+
+        document.getElementById('toolbar').addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON' && !['btn-clear', 'btn-undo', 'btn-bode', 'btn-pause', 'btn-c1-dec', 'btn-c1-inc', 'btn-c2-dec', 'btn-c2-inc'].includes(e.target.id)) {
+                document.querySelectorAll('.tool-btn').forEach(b => {
+                    if(!['btn-pause', 'btn-c1-dec', 'btn-c1-inc', 'btn-c2-dec', 'btn-c2-inc'].includes(b.id)) b.classList.remove('active');
+                });
+                resetTerminalVisuals(); 
+                
+                if (['resistor', 'wire', 'capacitor', 'inductor', 'pot', 'opamp', 'diffamp'].includes(e.target.dataset.tool)) {
+                    if (e.target.parentElement.querySelector('select')) {
+                        e.target.parentElement.querySelector('select').style.borderColor = '#ffaa00';
+                    }
+                }
+
+                e.target.classList.add('active');
+                currentTool = e.target.dataset.tool;
+                
+                svg.classList.remove('delete-mode', 'interact-mode');
+                if (currentTool === 'delete') {
+                    svg.classList.add('delete-mode');
+                } else if (currentTool === 'pointer') {
+                    svg.classList.add('interact-mode');
+                }
+
+                if (firstHole) { firstHole.el.classList.remove('selected'); firstHole = null; }
+            }
+        });
+
+        function addPotSliderToUI(compObj) {
+            const panel = document.getElementById('pot-panel');
+            panel.style.display = 'block';
+            const container = document.getElementById('pot-sliders-container');
+            
+            const div = document.createElement('div');
+            div.className = 'control-group';
+            div.style.marginBottom = '0';
+            div.id = 'pot-wrap-' + compObj.id;
+            
+            const lbl = document.createElement('label');
+            lbl.innerHTML = `P${compObj.potIndex} (${compObj.rawVal}${compObj.unitStr}) <span class="val-display" style="color:#e91e63;">${Math.round(compObj.pos * 100)}%</span>`;
+            
+            const sl = document.createElement('input');
+            sl.type = 'range'; sl.min = 0; sl.max = 1; sl.step = 0.01; sl.value = compObj.pos;
+            sl.id = 'sl-pot-' + compObj.id;
+            sl.className = 'pot-slider';
+            
+            sl.addEventListener('input', (e) => {
+                compObj.pos = parseFloat(e.target.value);
+                lbl.querySelector('span').innerText = Math.round(compObj.pos * 100) + '%';
+                drawComponentSVG(compObj);
+                updateTopology();
+            });
+
+            div.appendChild(lbl); div.appendChild(sl);
+            container.appendChild(div);
+        }
+
+        function removePotSliderFromUI(compId) {
+            const wrap = document.getElementById('pot-wrap-' + compId);
+            if (wrap) wrap.remove();
+            if (document.getElementById('pot-sliders-container').children.length === 0) {
+                document.getElementById('pot-panel').style.display = 'none';
+            }
+        }
+
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            components = []; actionStack = []; 
+            pinDcPos = null; pinDcNeg = null; pinDcGnd = null; pinAcPos = null; pinAcNeg = null;
+            pinDmmPos = null; pinDmmNeg = null; pinCh1 = null; pinCh2 = null; pinScopeGnd = null;
+            compLayer.innerHTML = '';
+            document.getElementById('pot-sliders-container').innerHTML = '';
+            document.getElementById('pot-panel').style.display = 'none';
+            globalPotCounter = 1;
+            v1_avg = 0; v2_avg = 0;
+            document.querySelector('[data-tool="wire"]').click(); 
+            updateClipsVisuals(); updateTopology();
+            nodeVoltages.fill(0); prevVoltages.fill(0);
+            dmmFrames = [];
+        });
+
+        document.getElementById('btn-undo').addEventListener('click', () => {
+            if (firstHole) { firstHole.el.classList.remove('selected'); firstHole = null; return; }
+            if (actionStack.length === 0) return;
+            
+            const lastAction = actionStack.pop();
+            if (lastAction.type === 'COMPONENT') {
+                components = components.filter(c => c.id !== lastAction.compId);
+                if (lastAction.svgElement && lastAction.svgElement.parentNode) lastAction.svgElement.parentNode.removeChild(lastAction.svgElement);
+                removePotSliderFromUI(lastAction.compId);
+            } else if (lastAction.type === 'CLIP') {
+                setPinValue(lastAction.tool, lastAction.prevNode);
+                updateClipsVisuals();
+            }
+            updateTopology();
+            dmmFrames = []; 
+        });
+
+        const COLS = 32;
+        const X_OFFSET = 180;
+
+        function drawInstrumentBox(x, y, w, h, title) {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute('x', x); rect.setAttribute('y', y);
+            rect.setAttribute('width', w); rect.setAttribute('height', h);
+            rect.setAttribute('fill', '#2d2d2d'); rect.setAttribute('stroke', '#555');
+            rect.setAttribute('stroke-width', '2'); rect.setAttribute('rx', 6);
+            rect.setAttribute('filter', 'url(#drop-shadow)');
+            bgLayer.appendChild(rect);
+
+            const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            txt.setAttribute('x', x + w/2); txt.setAttribute('y', y + 22);
+            txt.setAttribute('fill', '#ccc'); txt.setAttribute('font-size', '12px');
+            txt.setAttribute('font-weight', 'bold'); txt.setAttribute('text-anchor', 'middle');
+            txt.textContent = title;
+            bgLayer.appendChild(txt);
+            
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute('x1', x + 10); line.setAttribute('y1', y + 30);
+            line.setAttribute('x2', x + w - 10); line.setAttribute('y2', y + 30);
+            line.setAttribute('stroke', '#444'); line.setAttribute('stroke-width', '1');
+            bgLayer.appendChild(line);
+        }
+
+        drawInstrumentBox(10, 20, 130, 120, "DUAL DC SUPPLY");
+        drawInstrumentBox(10, 150, 130, 110, "FUNCTION GEN");
+        drawInstrumentBox(10, 270, 130, 110, "MULTIMETER");
+        drawInstrumentBox(860, 20, 130, 240, "OSCILLOSCOPE");
+
+        const terminals = {
+            'dc_pos':   { x: 115, y: 55, color: '#ff5252', label: 'V+' },
+            'dc_gnd':   { x: 115, y: 85, color: '#4CAF50', label: 'COM' },
+            'dc_neg':   { x: 115, y: 115, color: '#1e88e5', label: 'V-' },
+            'ac_pos':   { x: 115, y: 185, color: '#4fc3f7', label: 'OUTPUT' },
+            'ac_neg':   { x: 115, y: 225, color: '#777777', label: 'FUNC GEN GND' },
+            'dmm_pos':  { x: 115, y: 305, color: '#ff5252', label: 'V/Ω' },
+            'dmm_neg':  { x: 115, y: 345, color: '#777777', label: 'COM' },
+            'ch1':      { x: 885, y: 70, color: '#00ff00', label: 'CH 1' },
+            'ch2':      { x: 885, y: 140, color: '#00ffff', label: 'CH 2' },
+            'scope_gnd':{ x: 885, y: 210, color: '#777777', label: 'OSCILLOSCOPE GND' }
+        };
+
+        function drawTerminals() {
+            Object.keys(terminals).forEach(id => {
+                const t = terminals[id];
+                const isLeft = t.x < 500;
+                
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                group.style.cursor = 'pointer';
+                
+                const hit = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                hit.setAttribute('cx', t.x); hit.setAttribute('cy', t.y); hit.setAttribute('r', 18);
+                hit.setAttribute('fill', 'transparent');
+                group.appendChild(hit);
+
+                const outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                outer.setAttribute('cx', t.x); outer.setAttribute('cy', t.y); outer.setAttribute('r', 10);
+                outer.setAttribute('fill', '#111'); outer.setAttribute('stroke', '#555'); outer.setAttribute('stroke-width', 2);
+                outer.classList.add('term-ring');
+                group.appendChild(outer);
+                
+                const inner = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                inner.setAttribute('cx', t.x); inner.setAttribute('cy', t.y); inner.setAttribute('r', 4);
+                inner.setAttribute('fill', t.color); 
+                inner.style.pointerEvents = 'none';
+                group.appendChild(inner);
+                
+                const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                txt.setAttribute('x', isLeft ? t.x - 14 : t.x + 14);
+                txt.setAttribute('y', t.y + 3);
+                txt.setAttribute('fill', '#ccc'); txt.setAttribute('font-size', '9px');
+                txt.setAttribute('font-weight', 'bold'); txt.setAttribute('text-anchor', isLeft ? 'end' : 'start');
+                txt.textContent = t.label;
+                txt.style.pointerEvents = 'none';
+                group.appendChild(txt);
+
+                group.addEventListener('click', (e) => {
+                    if (currentTool === 'delete') {
+                        if (getPinValue(id) !== null) {
+                            setPinValue(id, null); updateClipsVisuals(); updateTopology(); dmmFrames = []; return; 
+                        }
+                    }
+                    if (firstHole) {
+                        setPinValue(id, firstHole.node);
+                        updateClipsVisuals(); updateTopology(); dmmFrames = [];
+                        firstHole.el.classList.remove('selected'); firstHole = null;
+                        document.querySelectorAll('.tool-btn').forEach(b => { if(!['btn-pause', 'btn-c1-dec', 'btn-c1-inc', 'btn-c2-dec', 'btn-c2-inc'].includes(b.id)) b.classList.remove('active'); });
+                        document.querySelector('[data-tool="wire"]').click(); 
+                        return;
+                    }
+
+                    document.querySelectorAll('.tool-btn').forEach(b => { if(!['btn-pause', 'btn-c1-dec', 'btn-c1-inc', 'btn-c2-dec', 'btn-c2-inc'].includes(b.id)) b.classList.remove('active'); });
+                    resetTerminalVisuals();
+                    outer.setAttribute('stroke', '#ffeb3b');
+                    outer.setAttribute('stroke-width', 4);
+                    currentTool = id;
+                    svg.classList.remove('delete-mode', 'interact-mode');
+                });
+                group.addEventListener('mouseenter', () => { if (currentTool !== id && !firstHole) outer.setAttribute('stroke', '#888'); });
+                group.addEventListener('mouseleave', () => { if (currentTool !== id) outer.setAttribute('stroke', '#555'); });
+                bgLayer.appendChild(group);
+            });
+        }
+
+        const Y_OFFSET = 40;
+        const bbRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bbRect.setAttribute('x', X_OFFSET - 20); bbRect.setAttribute('y', 10 + Y_OFFSET);
+        bbRect.setAttribute('width', (COLS-1)*20 + 40); bbRect.setAttribute('height', 310);
+        bbRect.setAttribute('rx', 8); bbRect.setAttribute('fill', '#f5f7f8');
+        bbRect.setAttribute('stroke', '#cfd8dc'); bbRect.setAttribute('stroke-width', 2);
+        bbRect.setAttribute('filter', 'url(#drop-shadow)');
+        bgLayer.appendChild(bbRect);
+
+        function drawBgLine(x1, y1, x2, y2, color, weight) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+            line.setAttribute('stroke', color); line.setAttribute('stroke-width', weight);
+            bgLayer.appendChild(line);
+        }
+        
+        const lineStartX = X_OFFSET - 10; const lineEndX = X_OFFSET + (COLS-1)*20 + 10;
+        drawBgLine(lineStartX, 20 + Y_OFFSET, lineEndX, 20 + Y_OFFSET, '#2196F3', 3); 
+        drawBgLine(lineStartX, 60 + Y_OFFSET, lineEndX, 60 + Y_OFFSET, '#F44336', 3); 
+        drawBgLine(lineStartX, 270 + Y_OFFSET, lineEndX, 270 + Y_OFFSET, '#2196F3', 3); 
+        drawBgLine(lineStartX, 310 + Y_OFFSET, lineEndX, 310 + Y_OFFSET, '#F44336', 3); 
+
+        const trough = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        trough.setAttribute('x', lineStartX); trough.setAttribute('y', 160 + Y_OFFSET);
+        trough.setAttribute('width', lineEndX - lineStartX); trough.setAttribute('height', 10);
+        trough.setAttribute('fill', '#d5d9da');
+        bgLayer.appendChild(trough);
+
+        function createHole(cx, cy, node, typeClass) {
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 6.5);
+            circle.setAttribute('class', `hole ${typeClass}`); circle.dataset.node = node;
+            circle.dataset.cx = cx; circle.dataset.cy = cy;
+            svg.insertBefore(circle, compLayer);
+            circle.addEventListener('click', () => handleClick(circle, node, cx, cy));
+        }
+
+        for(let c=0; c<COLS; c++) { createHole(X_OFFSET + c*20, 30 + Y_OFFSET, 200, 'rail-neg'); createHole(X_OFFSET + c*20, 50 + Y_OFFSET, 201, 'rail-pos'); }
+        for(let c=0; c<COLS; c++) {
+            for(let r=0; r<5; r++) createHole(X_OFFSET + c*20, 90 + r*15 + Y_OFFSET, 2 + c, '');
+            for(let r=0; r<5; r++) createHole(X_OFFSET + c*20, 180 + r*15 + Y_OFFSET, 34 + c, '');
+        }
+        for(let c=0; c<COLS; c++) { createHole(X_OFFSET + c*20, 280 + Y_OFFSET, 202, 'rail-neg'); createHole(X_OFFSET + c*20, 300 + Y_OFFSET, 203, 'rail-pos'); }
+        drawTerminals(); 
+
+        function handleClick(el, node, cx, cy) {
+            if (currentTool === 'delete') {
+                let removedClip = false;
+                if (pinDcPos === node) { pinDcPos = null; removedClip = true; }
+                if (pinDcNeg === node) { pinDcNeg = null; removedClip = true; }
+                if (pinDcGnd === node) { pinDcGnd = null; removedClip = true; }
+                if (pinAcPos === node) { pinAcPos = null; removedClip = true; }
+                if (pinAcNeg === node) { pinAcNeg = null; removedClip = true; }
+                if (pinDmmPos === node) { pinDmmPos = null; removedClip = true; }
+                if (pinDmmNeg === node) { pinDmmNeg = null; removedClip = true; }
+                if (pinCh1 === node) { pinCh1 = null; removedClip = true; }
+                if (pinCh2 === node) { pinCh2 = null; removedClip = true; }
+                if (pinScopeGnd === node) { pinScopeGnd = null; removedClip = true; }
+                
+                if (removedClip) { updateClipsVisuals(); updateTopology(); dmmFrames = []; }
+                return;
+            }
+
+            if (currentTool === 'pointer') return; 
+
+            if (currentTool === 'opamp' || currentTool === 'pot' || currentTool === 'diffamp') {
+                addComponent(null, null, cx, cy, null, null, currentTool);
+                return;
+            }
+
+            const clipTools = ['dc_pos', 'dc_gnd', 'dc_neg', 'ac_pos', 'ac_neg', 'dmm_pos', 'dmm_neg', 'ch1', 'ch2', 'scope_gnd'];
+            
+            if (clipTools.includes(currentTool)) {
+                const prevNodeVal = getPinValue(currentTool);
+                actionStack.push({ type: 'CLIP', tool: currentTool, prevNode: prevNodeVal });
+                let newVal = (prevNodeVal === node) ? null : node;
+                setPinValue(currentTool, newVal);
+                updateClipsVisuals(); updateTopology(); dmmFrames = []; 
+                return;
+            }
+
+            if (!firstHole) {
+                firstHole = { el, node, cx, cy }; el.classList.add('selected');
+            } else {
+                if (firstHole.node !== node) addComponent(firstHole.node, node, firstHole.cx, firstHole.cy, cx, cy, currentTool);
+                firstHole.el.classList.remove('selected'); firstHole = null;
+            }
+        }
+
+        function renderCable(portId, node) {
+            if (node === null) return;
+            const el = document.querySelector(`.hole[data-node="${node}"]`);
+            if (!el) return;
+            
+            const holeX = parseFloat(el.dataset.cx); const holeY = parseFloat(el.dataset.cy);
+            const p = terminals[portId];
+            const isLeft = p.x < 500;
+            
+            const plugW = 15;
+            const plugX = isLeft ? p.x : p.x - plugW;
+            const plug = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            plug.setAttribute('x', plugX); plug.setAttribute('y', p.y - 4);
+            plug.setAttribute('width', plugW); plug.setAttribute('height', 8);
+            plug.setAttribute('fill', p.color);
+            clipsLayer.appendChild(plug);
+
+            const startX = isLeft ? p.x + plugW : p.x - plugW;
+            const startY = p.y;
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            const slack = Math.abs(holeX - startX) * 0.4 + 50;
+            const cp1x = startX + (isLeft ? slack : -slack);
+            const cp1y = startY + slack; 
+            const cp2x = holeX;
+            const cp2y = holeY - 120; 
+            
+            path.setAttribute('d', `M ${startX} ${startY} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${holeX} ${holeY-15}`);
+            path.setAttribute('fill', 'none'); path.setAttribute('stroke', p.color);
+            path.setAttribute('stroke-width', '4'); path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('filter', 'url(#cable-shadow)');
+            clipsLayer.appendChild(path);
+
+            const tip = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+            tip.setAttribute('points', `${holeX},${holeY} ${holeX-4},${holeY-15} ${holeX+4},${holeY-15}`);
+            tip.setAttribute('fill', p.color);
+            clipsLayer.appendChild(tip);
+        }
+
+        function updateClipsVisuals() {
+            clipsLayer.innerHTML = '';
+            renderCable('dc_pos', pinDcPos); renderCable('dc_gnd', pinDcGnd); renderCable('dc_neg', pinDcNeg);
+            renderCable('ac_pos', pinAcPos); renderCable('ac_neg', pinAcNeg);
+            renderCable('dmm_pos', pinDmmPos); renderCable('dmm_neg', pinDmmNeg);
+            renderCable('ch1', pinCh1); renderCable('ch2', pinCh2); renderCable('scope_gnd', pinScopeGnd);
+        }
+
+        function getResistorColors(val) {
+            const colors = ['#000000', '#8b4513', '#ff0000', '#ffa500', '#ffff00', '#008000', '#0000ff', '#ee82ee', '#808080', '#ffffff'];
+            if (val <= 0) return ['#000000', '#000000', '#000000', '#ffd700']; 
+            
+            let exp = Math.floor(Math.log10(val));
+            let base = val / Math.pow(10, exp);
+            base = Math.round(base * 10000) / 10000; 
+            if (base < 10) { base *= 10; exp -= 1; }
+            let sigFigs = Math.round(base);
+            if (sigFigs >= 100) { sigFigs = Math.round(sigFigs/10); exp += 1; }
+            
+            let d1 = Math.floor(sigFigs / 10); let d2 = sigFigs % 10; let multiplier = exp;
+            let c1 = colors[d1] || '#000000'; let c2 = colors[d2] || '#000000'; let c3 = '#000000';
+            
+            if (multiplier >= 0 && multiplier <= 9) c3 = colors[multiplier];
+            else if (multiplier === -1) c3 = '#ffd700'; else if (multiplier === -2) c3 = '#c0c0c0'; 
+            return [c1, c2, c3, '#ffd700']; 
+        }
+
+        function drawComponentSVG(compObj) {
+            const { type, x1, y1, x2, y2, rawVal, unitStr, color } = compObj;
+            const group = compObj.svgElement;
+            group.innerHTML = ''; 
+
+            if (type === 'OPAMP' || type === 'DIFFAMP') {
+                const rx = x1; const ry = y1;
+                const rotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                for(let i=0; i<4; i++) {
+                    let pinT = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    pinT.setAttribute('x1', rx + 10 + i*20); pinT.setAttribute('y1', ry);
+                    pinT.setAttribute('x2', rx + 10 + i*20); pinT.setAttribute('y2', ry - 5);
+                    pinT.setAttribute('stroke', '#ccc'); pinT.setAttribute('stroke-width', 3);
+                    rotGroup.appendChild(pinT);
+                    let pinB = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    pinB.setAttribute('x1', rx + 10 + i*20); pinB.setAttribute('y1', ry + 24);
+                    pinB.setAttribute('x2', rx + 10 + i*20); pinB.setAttribute('y2', ry + 29);
+                    pinB.setAttribute('stroke', '#ccc'); pinB.setAttribute('stroke-width', 3);
+                    rotGroup.appendChild(pinB);
+                }
+                const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                body.setAttribute('x', rx); body.setAttribute('y', ry); body.setAttribute('width', 80); body.setAttribute('height', 24);
+                body.setAttribute('rx', 2); body.setAttribute('fill', type === 'DIFFAMP' ? '#006064' : '#222'); 
+                body.setAttribute('filter', 'url(#drop-shadow)');
+                
+                const notch = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                notch.setAttribute('d', `M ${rx} ${ry+7} A 5 5 0 0 0 ${rx} ${ry+17}`); notch.setAttribute('fill', '#111');
+                const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                dot.setAttribute('cx', rx + 10); dot.setAttribute('cy', ry + 18); dot.setAttribute('r', 1.5); dot.setAttribute('fill', '#ddd');
+
+                const addLabel = (txt, x, y, color) => {
+                    const l = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    l.setAttribute('x', x); l.setAttribute('y', y); l.setAttribute('fill', color); 
+                    l.setAttribute('font-size', '8.5px'); l.setAttribute('font-family', 'monospace');
+                    l.setAttribute('font-weight', 'bold'); l.setAttribute('text-anchor', 'middle'); l.textContent = txt;
+                    return l;
+                };
+
+                rotGroup.appendChild(body); rotGroup.appendChild(notch); rotGroup.appendChild(dot);
+                
+                if (type === 'OPAMP') {
+                    const titleLbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    titleLbl.setAttribute('x', rx + 40); titleLbl.setAttribute('y', ry + 15);
+                    titleLbl.setAttribute('fill', '#aaa'); titleLbl.setAttribute('font-size', '10px');
+                    titleLbl.setAttribute('font-weight', 'bold'); titleLbl.setAttribute('text-anchor', 'middle');
+                    titleLbl.textContent = 'LM741';
+                    rotGroup.appendChild(titleLbl);
+
+                    rotGroup.appendChild(addLabel('-', rx + 30, ry + 22, '#fff')); 
+                    rotGroup.appendChild(addLabel('+', rx + 50, ry + 22, '#fff')); 
+                    rotGroup.appendChild(addLabel('V-', rx + 70, ry + 22, '#ff5252')); 
+                    rotGroup.appendChild(addLabel('OUT', rx + 50, ry + 8, '#4fc3f7')); 
+                    rotGroup.appendChild(addLabel('V+', rx + 30, ry + 8, '#ff5252')); 
+                } else {
+                    const titleLbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    titleLbl.setAttribute('x', rx + 40); titleLbl.setAttribute('y', ry + 15);
+                    titleLbl.setAttribute('fill', '#fff'); titleLbl.setAttribute('font-size', '10px');
+                    titleLbl.setAttribute('font-weight', 'bold'); titleLbl.setAttribute('text-anchor', 'middle');
+                    titleLbl.textContent = 'DIFF-AMP';
+                    rotGroup.appendChild(titleLbl);
+
+                    rotGroup.appendChild(addLabel('P(-)', rx + 10, ry + 22, '#fff')); 
+                    rotGroup.appendChild(addLabel('Q(+)', rx + 30, ry + 22, '#fff')); 
+                    rotGroup.appendChild(addLabel('GND', rx + 50, ry + 22, '#4CAF50')); 
+                    rotGroup.appendChild(addLabel('V-', rx + 70, ry + 22, '#ff5252')); 
+                    
+                    rotGroup.appendChild(addLabel('OUT', rx + 50, ry + 8, '#4fc3f7')); 
+                    rotGroup.appendChild(addLabel('V+', rx + 30, ry + 8, '#ff5252')); 
+                }
+
+                const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                hitbox.setAttribute('x', rx); hitbox.setAttribute('y', ry);
+                hitbox.setAttribute('width', 80); hitbox.setAttribute('height', 24);
+                hitbox.setAttribute('fill', 'transparent');
+                rotGroup.appendChild(hitbox);
+                
+                const titleNode = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                titleNode.textContent = type === 'OPAMP' ? "LM741 Op-Amp" : "Difference Amplifier (Gain=1)";
+                rotGroup.appendChild(titleNode);
+
+                group.appendChild(rotGroup);
+            } else if (type === 'POT') {
+                const rx = x1; const ry = y1;
+                const rotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+                for(let i=0; i<3; i++) {
+                    let pin = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    pin.setAttribute('x1', rx + 10 + i*20); pin.setAttribute('y1', ry);
+                    pin.setAttribute('x2', rx + 10 + i*20); pin.setAttribute('y2', ry + 15);
+                    pin.setAttribute('stroke', '#ccc'); pin.setAttribute('stroke-width', 3);
+                    rotGroup.appendChild(pin);
+                }
+
+                const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                body.setAttribute('x', rx); body.setAttribute('y', ry - 15);
+                body.setAttribute('width', 60); body.setAttribute('height', 20);
+                body.setAttribute('rx', 2); body.setAttribute('fill', '#1976D2');
+                body.setAttribute('filter', 'url(#drop-shadow)');
+                rotGroup.appendChild(body);
+
+                const knob = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                knob.setAttribute('cx', rx + 30); knob.setAttribute('cy', ry - 5);
+                knob.setAttribute('r', 7); knob.setAttribute('fill', '#fff');
+                rotGroup.appendChild(knob);
+
+                const angle = (compObj.pos * 270) - 135; 
+                const rad = angle * Math.PI / 180;
+                const kLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                kLine.setAttribute('x1', rx + 30); kLine.setAttribute('y1', ry - 5);
+                kLine.setAttribute('x2', rx + 30 + 6*Math.sin(rad)); kLine.setAttribute('y2', ry - 5 - 6*Math.cos(rad));
+                kLine.setAttribute('stroke', '#000'); kLine.setAttribute('stroke-width', 2);
+                rotGroup.appendChild(kLine);
+
+                const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                label.setAttribute('x', rx + 30); label.setAttribute('y', ry - 20); 
+                label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '11px'); 
+                label.setAttribute('font-weight', 'bold'); label.setAttribute('fill', '#e91e63');
+                label.textContent = `P${compObj.potIndex} (${rawVal}${unitStr})`;
+                rotGroup.appendChild(label);
+
+                const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                hitbox.setAttribute('x', rx); hitbox.setAttribute('y', ry - 15);
+                hitbox.setAttribute('width', 60); hitbox.setAttribute('height', 20);
+                hitbox.setAttribute('fill', 'transparent');
+                rotGroup.appendChild(hitbox);
+
+                const titleNode = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                titleNode.textContent = `Potentiometer P${compObj.potIndex} (Scroll or Drag to turn)`;
+                rotGroup.appendChild(titleNode);
+
+                group.appendChild(rotGroup);
+
+            } else {
+                const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
+                const dx = x2 - x1; const dy = y2 - y1;
+                const length = Math.hypot(dx, dy); const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+                if (type === 'R') {
+                    const bands = getResistorColors(compObj.val);
+                    const rotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    rotGroup.setAttribute('transform', `translate(${mx}, ${my}) rotate(${angle})`);
+                    
+                    const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l1.setAttribute('x1', -length/2); l1.setAttribute('y1', 0); l1.setAttribute('x2', -20); l1.setAttribute('y2', 0); l1.setAttribute('stroke', '#a0a0a0'); l1.setAttribute('stroke-width', 3);
+                    const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l2.setAttribute('x1', 20); l2.setAttribute('y1', 0); l2.setAttribute('x2', length/2); l2.setAttribute('y2', 0); l2.setAttribute('stroke', '#a0a0a0'); l2.setAttribute('stroke-width', 3);
+
+                    const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    body.setAttribute('x', -20); body.setAttribute('y', -7); body.setAttribute('width', 40); body.setAttribute('height', 14);
+                    body.setAttribute('rx', 4); body.setAttribute('fill', '#e0c097'); body.setAttribute('stroke', '#a08060'); body.setAttribute('filter', 'url(#drop-shadow)');
+
+                    const createBand = (bx, c) => {
+                        const b = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                        b.setAttribute('x', bx); b.setAttribute('y', -7); b.setAttribute('width', 3); b.setAttribute('height', 14); b.setAttribute('fill', c); return b;
+                    };
+
+                    rotGroup.appendChild(l1); rotGroup.appendChild(l2); rotGroup.appendChild(body);
+                    rotGroup.appendChild(createBand(-14, bands[0])); rotGroup.appendChild(createBand(-6, bands[1]));  
+                    rotGroup.appendChild(createBand(2, bands[2])); rotGroup.appendChild(createBand(12, bands[3]));  
+                    
+                    const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    hitbox.setAttribute('x1', -length/2); hitbox.setAttribute('y1', 0);
+                    hitbox.setAttribute('x2', length/2); hitbox.setAttribute('y2', 0);
+                    hitbox.setAttribute('stroke', 'transparent'); hitbox.setAttribute('stroke-width', 12);
+                    rotGroup.appendChild(hitbox);
+                    
+                    group.appendChild(rotGroup);
+
+                    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute('x', mx); label.setAttribute('y', my - 15); 
+                    label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '12px'); 
+                    label.setAttribute('font-weight', 'bold'); label.setAttribute('fill', '#ccc');
+                    label.textContent = `${rawVal} ${unitStr}`;
+                    group.appendChild(label);
+                } 
+                else if (type === 'C') {
+                    const isElectrolytic = compObj.val >= 1e-6; 
+                    const rotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    rotGroup.setAttribute('transform', `translate(${mx}, ${my}) rotate(${angle})`);
+                    
+                    const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l1.setAttribute('x1', -length/2); l1.setAttribute('y1', 0); l1.setAttribute('x2', -10); l1.setAttribute('y2', 0); l1.setAttribute('stroke', '#a0a0a0'); l1.setAttribute('stroke-width', 3);
+                    const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l2.setAttribute('x1', 10); l2.setAttribute('y1', 0); l2.setAttribute('x2', length/2); l2.setAttribute('y2', 0); l2.setAttribute('stroke', '#a0a0a0'); l2.setAttribute('stroke-width', 3);
+                    rotGroup.appendChild(l1); rotGroup.appendChild(l2);
+
+                    if (isElectrolytic) {
+                        const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                        body.setAttribute('x', -14); body.setAttribute('y', -10); body.setAttribute('width', 28); body.setAttribute('height', 20);
+                        body.setAttribute('rx', 3); body.setAttribute('fill', '#1e88e5'); body.setAttribute('stroke', '#1565c0'); body.setAttribute('filter', 'url(#drop-shadow)');
+                        const stripe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                        stripe.setAttribute('x', 6); stripe.setAttribute('y', -10); stripe.setAttribute('width', 5); stripe.setAttribute('height', 20); stripe.setAttribute('fill', '#b0bec5');
+                        rotGroup.appendChild(body); rotGroup.appendChild(stripe);
+                    } else {
+                        const body = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                        body.setAttribute('cx', 0); body.setAttribute('cy', 0); body.setAttribute('rx', 12); body.setAttribute('ry', 12);
+                        body.setAttribute('fill', '#e67e22'); body.setAttribute('stroke', '#d35400'); body.setAttribute('filter', 'url(#drop-shadow)');
+                        rotGroup.appendChild(body);
+                    }
+
+                    const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    hitbox.setAttribute('x1', -length/2); hitbox.setAttribute('y1', 0);
+                    hitbox.setAttribute('x2', length/2); hitbox.setAttribute('y2', 0);
+                    hitbox.setAttribute('stroke', 'transparent'); hitbox.setAttribute('stroke-width', 12);
+                    rotGroup.appendChild(hitbox);
+                    
+                    group.appendChild(rotGroup);
+
+                    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute('x', mx); label.setAttribute('y', my - 15); 
+                    label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '12px'); 
+                    label.setAttribute('font-weight', 'bold'); label.setAttribute('fill', '#ccc');
+                    label.textContent = `${rawVal} ${unitStr}`;
+                    group.appendChild(label);
+                }
+                else if (type === 'L') {
+                    const rotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    rotGroup.setAttribute('transform', `translate(${mx}, ${my}) rotate(${angle})`);
+                    
+                    const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l1.setAttribute('x1', -length/2); l1.setAttribute('y1', 0); l1.setAttribute('x2', -15); l1.setAttribute('y2', 0); l1.setAttribute('stroke', '#a0a0a0'); l1.setAttribute('stroke-width', 3);
+                    const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    l2.setAttribute('x1', 15); l2.setAttribute('y1', 0); l2.setAttribute('x2', length/2); l2.setAttribute('y2', 0); l2.setAttribute('stroke', '#a0a0a0'); l2.setAttribute('stroke-width', 3);
+                    rotGroup.appendChild(l1); rotGroup.appendChild(l2);
+
+                    const coil = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    coil.setAttribute('d', "M -15 0 Q -10 -15 -5 0 Q 0 -15 5 0 Q 10 -15 15 0");
+                    coil.setAttribute('fill', 'none'); coil.setAttribute('stroke', '#d32f2f'); coil.setAttribute('stroke-width', '4'); coil.setAttribute('stroke-linecap', 'round');
+                    coil.setAttribute('filter', 'url(#drop-shadow)');
+                    rotGroup.appendChild(coil);
+
+                    const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    hitbox.setAttribute('x1', -length/2); hitbox.setAttribute('y1', 0);
+                    hitbox.setAttribute('x2', length/2); hitbox.setAttribute('y2', 0);
+                    hitbox.setAttribute('stroke', 'transparent'); hitbox.setAttribute('stroke-width', 12);
+                    rotGroup.appendChild(hitbox);
+                    
+                    group.appendChild(rotGroup);
+
+                    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute('x', mx); label.setAttribute('y', my - 15); 
+                    label.setAttribute('text-anchor', 'middle'); label.setAttribute('font-size', '12px'); 
+                    label.setAttribute('font-weight', 'bold'); label.setAttribute('fill', '#ccc');
+                    label.textContent = `${rawVal} ${unitStr}`;
+                    group.appendChild(label);
+                }
+                else if (type === 'W') {
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                    line.setAttribute('stroke', color); line.setAttribute('stroke-width', 4); line.setAttribute('stroke-linecap', 'round');
+                    group.appendChild(line);
+
+                    const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    hitbox.setAttribute('x1', x1); hitbox.setAttribute('y1', y1); hitbox.setAttribute('x2', x2); hitbox.setAttribute('y2', y2);
+                    hitbox.setAttribute('stroke', 'transparent'); hitbox.setAttribute('stroke-width', 12);
+                    group.appendChild(hitbox);
+                }
+            }
+        }
+
+        function addComponent(n1, n2, x1, y1, x2, y2, type) {
+            const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const compId = 'c' + Date.now() + Math.floor(Math.random()*1000); 
+            let compObj = { id: compId, svgElement: group }; 
+
+            if (type === 'opamp' || type === 'diffamp') {
+                let col = Math.round((x1 - X_OFFSET) / 20); col = Math.max(0, Math.min(col, 28)); 
+                compObj.x1 = X_OFFSET + col * 20 - 10; compObj.y1 = 153 + Y_OFFSET; 
+                
+                if (type === 'opamp') {
+                    compObj.type = 'OPAMP';
+                    compObj.v_minus = 34 + col + 1; compObj.v_plus = 34 + col + 2; compObj.vee = 34 + col + 3;
+                    compObj.vcc = 2 + col + 1; compObj.v_out = 2 + col + 2;
+                } else {
+                    compObj.type = 'DIFFAMP';
+                    compObj.v_p = 34 + col + 0; compObj.v_q = 34 + col + 1; compObj.gnd = 34 + col + 2; compObj.vee = 34 + col + 3;
+                    compObj.vcc = 2 + col + 1; compObj.v_out = 2 + col + 2;
+                }
+            }
+            else if (type === 'pot') {
+                let col = Math.round((x1 - X_OFFSET) / 20); col = Math.max(0, Math.min(col, 29));
+                compObj.x1 = X_OFFSET + col * 20 - 10; compObj.y1 = y1 - 5; 
+                compObj.type = 'POT';
+                
+                let pVal = parseFloat(inpPotVal.value);
+                compObj.rawVal = (isNaN(pVal) || pVal < 0.01) ? 0.01 : pVal;
+                compObj.unitMult = parseFloat(selPotUnit.value);
+                compObj.unitStr = selPotUnit.options[selPotUnit.selectedIndex].text;
+                compObj.val = compObj.rawVal * compObj.unitMult;
+                compObj.pos = 0.5;
+                compObj.potIndex = globalPotCounter++;
+
+                let isTop = y1 < 200;
+                let baseNode = isTop ? (2 + col) : (34 + col);
+                compObj.n1 = baseNode; compObj.wiper = baseNode + 1; compObj.n2 = baseNode + 2;
+                
+                addPotSliderToUI(compObj);
+
+                let isDragging = false;
+                const onMouseMove = (e) => {
+                    if (isDragging) {
+                        const pt = svg.createSVGPoint();
+                        pt.x = e.clientX; pt.y = e.clientY;
+                        const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+                        const cx = compObj.x1 + 30; const cy = compObj.y1 - 5;
+                        const dx = svgP.x - cx; const dy = svgP.y - cy;
+                        let ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+                        if (ang > 135 && ang < 180) ang = 135;
+                        if (ang < -135 && ang > -180) ang = -135;
+                        compObj.pos = Math.max(0, Math.min(1, (ang + 135) / 270));
+                        drawComponentSVG(compObj);
+                        updateTopology();
+                        let sl = document.getElementById('sl-pot-' + compObj.id);
+                        if(sl) { sl.value = compObj.pos; sl.previousElementSibling.querySelector('span').innerText = Math.round(compObj.pos * 100) + '%'; }
+                    }
+                };
+                const onMouseUp = () => {
+                    if (isDragging) {
+                        isDragging = false;
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('mouseup', onMouseUp);
+                    }
+                };
+                group.addEventListener('mousedown', (e) => {
+                    if (currentTool === 'pointer') {
+                        isDragging = true;
+                        window.addEventListener('mousemove', onMouseMove);
+                        window.addEventListener('mouseup', onMouseUp);
+                        e.stopPropagation();
+                    }
+                });
+                group.addEventListener('wheel', (e) => {
+                    if (currentTool === 'pointer') {
+                        e.preventDefault();
+                        let delta = e.deltaY > 0 ? -0.05 : 0.05;
+                        compObj.pos = Math.max(0, Math.min(1, compObj.pos + delta));
+                        drawComponentSVG(compObj);
+                        updateTopology();
+                        let sl = document.getElementById('sl-pot-' + compObj.id);
+                        if(sl) { sl.value = compObj.pos; sl.previousElementSibling.querySelector('span').innerText = Math.round(compObj.pos * 100) + '%'; }
+                    }
+                });
+
+            }
+            else if (type === 'wire') {
+                compObj.type = 'W'; compObj.n1 = n1; compObj.n2 = n2; compObj.x1 = x1; compObj.y1 = y1; compObj.x2 = x2; compObj.y2 = y2;
+                compObj.val = 0.001; compObj.color = selWireColor.value;
+            }
+            else {
+                compObj.n1 = n1; compObj.n2 = n2; compObj.x1 = x1; compObj.y1 = y1; compObj.x2 = x2; compObj.y2 = y2;
+                if (type === 'resistor') {
+                    compObj.type = 'R'; 
+                    let rVal = parseFloat(inpResVal.value);
+                    compObj.rawVal = (isNaN(rVal) || rVal < 0.01) ? 0.01 : rVal;
+                    compObj.unitMult = parseFloat(selResUnit.value); compObj.unitStr = selResUnit.options[selResUnit.selectedIndex].text;
+                } else if (type === 'capacitor') {
+                    compObj.type = 'C'; 
+                    let cVal = parseFloat(inpCapVal.value);
+                    compObj.rawVal = (isNaN(cVal) || cVal < 0.001) ? 0.001 : cVal;
+                    compObj.unitMult = parseFloat(selCapUnit.value); compObj.unitStr = selCapUnit.options[selCapUnit.selectedIndex].text;
+                } else if (type === 'inductor') {
+                    compObj.type = 'L'; 
+                    let lVal = parseFloat(inpIndVal.value);
+                    compObj.rawVal = (isNaN(lVal) || lVal < 0.001) ? 0.001 : lVal;
+                    compObj.unitMult = parseFloat(selIndUnit.value); compObj.unitStr = selIndUnit.options[selIndUnit.selectedIndex].text;
+                    compObj.i_hist = 0;
+                }
+                compObj.val = compObj.rawVal * compObj.unitMult;
+                
+                group.addEventListener('dblclick', (e) => {
+                    if (currentTool === 'pointer' || currentTool === 'delete') {
+                        let input = prompt(`Enter new value for this ${compObj.type === 'R' ? 'Resistor' : compObj.type === 'C' ? 'Capacitor' : 'Inductor'} (keep it numeric):`, compObj.rawVal);
+                        if (input !== null && !isNaN(parseFloat(input))) {
+                            let parsed = parseFloat(input);
+                            let minVal = (compObj.type === 'R') ? 0.01 : 0.001;
+                            compObj.rawVal = (parsed < minVal) ? minVal : parsed;
+                            compObj.val = compObj.rawVal * compObj.unitMult;
+                            drawComponentSVG(compObj);
+                            updateTopology();
+                        }
+                        e.stopPropagation();
+                    }
+                });
+            }
+
+            drawComponentSVG(compObj);
+
+            group.addEventListener('click', (e) => {
+                if (currentTool === 'delete') {
+                    components = components.filter(c => c.id !== compId);
+                    group.remove();
+                    actionStack = actionStack.filter(a => !(a.type === 'COMPONENT' && a.compId === compId));
+                    if (compObj.type === 'POT') removePotSliderFromUI(compId);
+                    updateTopology();
+                    e.stopPropagation(); 
+                }
+            });
+            group.addEventListener('mouseenter', () => { if (currentTool === 'delete') group.style.opacity = '0.4'; });
+            group.addEventListener('mouseleave', () => { group.style.opacity = '1'; });
+
+            compLayer.appendChild(group);
+            components.push(compObj);
+            actionStack.push({ type: 'COMPONENT', compId: compId, svgElement: group });
+            updateTopology();
+        }
+
+        function updateTopology() {
+            let nodes = new Set(); 
+            nodes.add(0); 
+            components.forEach(c => { 
+                if (c.type === 'OPAMP') {
+                    nodes.add(c.v_plus); nodes.add(c.v_minus); nodes.add(c.vee); nodes.add(c.vcc); nodes.add(c.v_out);
+                } else if (c.type === 'DIFFAMP') {
+                    nodes.add(c.v_p); nodes.add(c.v_q); nodes.add(c.gnd); nodes.add(c.vee); nodes.add(c.vcc); nodes.add(c.v_out);
+                } else if (c.type === 'POT') {
+                    nodes.add(c.n1); nodes.add(c.wiper); nodes.add(c.n2); 
+                } else {
+                    nodes.add(c.n1); nodes.add(c.n2); 
+                }
+            });
+            
+            if (pinDcPos !== null) nodes.add(pinDcPos); if (pinDcNeg !== null) nodes.add(pinDcNeg); if (pinDcGnd !== null) nodes.add(pinDcGnd);
+            if (pinAcPos !== null) nodes.add(pinAcPos); if (pinAcNeg !== null) nodes.add(pinAcNeg);
+            if (pinDmmPos !== null) nodes.add(pinDmmPos); if (pinDmmNeg !== null) nodes.add(pinDmmNeg);
+            if (pinCh1 !== null) nodes.add(pinCh1); if (pinCh2 !== null) nodes.add(pinCh2); if (pinScopeGnd !== null) nodes.add(pinScopeGnd);
+
+            activeNodes = Array.from(nodes).sort((a,b)=>a-b);
+            nodeToIndex = {}; activeNodes.forEach((n, idx) => nodeToIndex[n] = idx);
+        }
+
+        // --- BODE PLOT (AC SOLVER) LOGIC ---
+        document.getElementById('btn-bode').addEventListener('click', () => {
+            if (pinCh1 === null || pinCh2 === null || pinAcPos === null || pinAcNeg === null) {
+                alert("To generate a Bode Plot, please ensure:\n1. Function Generator is connected to the circuit.\n2. Oscilloscope CH1 is connected to the Input.\n3. Oscilloscope CH2 is connected to the Output.");
+                return;
+            }
+            document.getElementById('bode-modal').style.display = 'flex';
+            drawBodePlot();
+        });
+        document.getElementById('btn-close-bode').addEventListener('click', () => { document.getElementById('bode-modal').style.display = 'none'; });
+
+        function solveAC(omega) {
+            const K = activeNodes.length - 1;
+            if (K <= 0) return null;
+            const size = 2 * K;
+            const A = Array.from({length: size}, () => Array(size).fill(0));
+            const b = new Array(size).fill(0);
+            
+            const re = i => i - 1; const im = i => i - 1 + K;
+            for (let i = 1; i <= K; i++) { A[re(i)][re(i)] += 1e-9; A[im(i)][im(i)] += 1e-9; }
+
+            components.forEach(c => {
+                if (c.type === 'OPAMP') {
+                    let i1 = nodeToIndex[c.v_plus]; let i2 = nodeToIndex[c.v_minus]; let iOut = nodeToIndex[c.v_out];
+                    let Gm = 100; let Gout = 0.001; let Cout = 15e-9;
+                    if (iOut !== 0) {
+                        A[re(iOut)][re(iOut)] += Gout; A[im(iOut)][im(iOut)] += Gout;
+                        A[re(iOut)][im(iOut)] -= omega*Cout; A[im(iOut)][re(iOut)] += omega*Cout;
+                        if (i1 !== 0) { A[re(iOut)][re(i1)] -= Gm; A[im(iOut)][im(i1)] -= Gm; }
+                        if (i2 !== 0) { A[re(iOut)][re(i2)] += Gm; A[im(iOut)][im(i2)] += Gm; }
+                    }
+                } else if (c.type === 'DIFFAMP') {
+                    let iP = nodeToIndex[c.v_p]; let iQ = nodeToIndex[c.v_q]; 
+                    let iOut = nodeToIndex[c.v_out]; let iGnd = nodeToIndex[c.gnd];
+                    let Gm = 1000; let Gout = 0.001; let Cout = 15e-9;
+                    if (iOut !== 0) {
+                        A[re(iOut)][re(iOut)] += Gout + Gm; A[im(iOut)][im(iOut)] += Gout + Gm;
+                        A[re(iOut)][im(iOut)] -= omega*Cout; A[im(iOut)][re(iOut)] += omega*Cout;
+                        if (iQ !== 0) { A[re(iOut)][re(iQ)] -= Gm; A[im(iOut)][im(iQ)] -= Gm; }
+                        if (iP !== 0) { A[re(iOut)][re(iP)] += Gm; A[im(iOut)][im(iP)] += Gm; }
+                        if (iGnd !== 0) { A[re(iOut)][re(iGnd)] -= Gm; A[im(iOut)][im(iGnd)] -= Gm; }
+                    }
+                } else if (c.type === 'POT') {
+                    let i1 = nodeToIndex[c.n1]; let iw = nodeToIndex[c.wiper]; let i2 = nodeToIndex[c.n2];
+                    let rA = Math.max(0.001, c.pos * c.val); let rB = Math.max(0.001, (1 - c.pos) * c.val);
+                    let gA = 1 / rA; let gB = 1 / rB;
+                    if (i1 !== 0) { A[re(i1)][re(i1)] += gA; A[im(i1)][im(i1)] += gA; }
+                    if (iw !== 0) { A[re(iw)][re(iw)] += gA + gB; A[im(iw)][im(iw)] += gA + gB; }
+                    if (i2 !== 0) { A[re(i2)][re(i2)] += gB; A[im(i2)][im(i2)] += gB; }
+                    if (i1 !== 0 && iw !== 0) { A[re(i1)][re(iw)] -= gA; A[im(i1)][im(iw)] -= gA; A[re(iw)][re(i1)] -= gA; A[im(iw)][im(i1)] -= gA; }
+                    if (iw !== 0 && i2 !== 0) { A[re(iw)][re(i2)] -= gB; A[im(iw)][im(i2)] -= gB; A[re(i2)][re(iw)] -= gB; A[im(i2)][im(iw)] -= gB; }
+                } else {
+                    let i1 = nodeToIndex[c.n1]; let i2 = nodeToIndex[c.n2];
+                    if (c.type === 'R' || c.type === 'W') {
+                        let G = 1 / c.val;
+                        if (i1 !== 0) { A[re(i1)][re(i1)] += G; A[im(i1)][im(i1)] += G; }
+                        if (i2 !== 0) { A[re(i2)][re(i2)] += G; A[im(i2)][im(i2)] += G; }
+                        if (i1 !== 0 && i2 !== 0) { A[re(i1)][re(i2)] -= G; A[im(i1)][im(i2)] -= G; A[re(i2)][re(i1)] -= G; A[im(i2)][im(i1)] -= G; }
+                    } else if (c.type === 'C') {
+                        let B = omega * c.val;
+                        if (i1 !== 0) { A[re(i1)][im(i1)] -= B; A[im(i1)][re(i1)] += B; }
+                        if (i2 !== 0) { A[re(i2)][im(i2)] -= B; A[im(i2)][re(i2)] += B; }
+                        if (i1 !== 0 && i2 !== 0) { A[re(i1)][im(i2)] += B; A[im(i1)][re(i2)] -= B; A[re(i2)][im(i1)] += B; A[im(i2)][re(i1)] -= B; }
+                    } else if (c.type === 'L') {
+                        let B = -1 / (omega * c.val);
+                        if (i1 !== 0) { A[re(i1)][im(i1)] -= B; A[im(i1)][re(i1)] += B; }
+                        if (i2 !== 0) { A[re(i2)][im(i2)] -= B; A[im(i2)][re(i2)] += B; }
+                        if (i1 !== 0 && i2 !== 0) { A[re(i1)][im(i2)] += B; A[im(i1)][re(i2)] -= B; A[re(i2)][im(i1)] += B; A[im(i2)][re(i1)] -= B; }
+                    }
+                }
+            });
+
+            const iAcP = nodeToIndex[pinAcPos]; const iAcN = nodeToIndex[pinAcNeg];
+            let gEq = 1/50.0;
+            if (iAcP !== 0) { A[re(iAcP)][re(iAcP)] += gEq; A[im(iAcP)][im(iAcP)] += gEq; b[re(iAcP)] += gEq; } 
+            if (iAcN !== 0) { A[re(iAcN)][re(iAcN)] += gEq; A[im(iAcN)][im(iAcN)] += gEq; b[re(iAcN)] -= gEq; }
+            if (iAcP !== 0 && iAcN !== 0) { A[re(iAcP)][re(iAcN)] -= gEq; A[im(iAcP)][im(iAcN)] -= gEq; A[re(iAcN)][re(iAcP)] -= gEq; A[im(iAcN)][im(iAcP)] -= gEq; }
+
+            const grounds = [nodeToIndex[pinDcGnd], nodeToIndex[pinAcNeg], nodeToIndex[pinScopeGnd]].filter(i => i !== undefined && i !== 0);
+            grounds.forEach(i => { A[re(i)][re(i)] += 1e9; A[im(i)][im(i)] += 1e9; });
+
+            try { return gaussianElimination(A, b); } catch(e) { return null; }
+        }
+
+        function drawBodePlot() {
+            const cw = bodeCanvas.width;
+            const ch = bodeCanvas.height;
+            bodeCtx.fillStyle = '#111'; bodeCtx.fillRect(0, 0, cw, ch);
+
+            const padL = 60, padR = 60, padT = 30, padB = 40;
+            const w = cw - padL - padR;
+            const h = ch - padT - padB;
+
+            bodeCtx.fillStyle = '#000';
+            bodeCtx.fillRect(padL, padT, w, h);
+
+            bodeCtx.lineWidth = 1;
+            const decades = 7; 
+            bodeCtx.font = '12px monospace';
+            bodeCtx.textAlign = 'center';
+            bodeCtx.textBaseline = 'top';
+
+            for (let d = 0; d <= decades; d++) {
+                let px = padL + (d / decades) * w;
+
+                bodeCtx.strokeStyle = '#555';
+                bodeCtx.beginPath(); bodeCtx.moveTo(px, padT); bodeCtx.lineTo(px, padT + h); bodeCtx.stroke();
+
+                let freqVal = Math.pow(10, d + 1);
+                let label = freqVal >= 1e6 ? (freqVal/1e6)+'M' : (freqVal >= 1e3 ? (freqVal/1e3)+'k' : freqVal);
+                bodeCtx.fillStyle = '#ccc';
+                bodeCtx.fillText(label, px, padT + h + 8);
+
+                if (d < decades) {
+                    bodeCtx.strokeStyle = '#333';
+                    for (let m = 2; m < 10; m++) {
+                        let minorPx = px + Math.log10(m) * (w / decades);
+                        bodeCtx.beginPath(); bodeCtx.moveTo(minorPx, padT); bodeCtx.lineTo(minorPx, padT + h); bodeCtx.stroke();
+                    }
+                }
+            }
+            bodeCtx.fillText('Frequency (Hz)', padL + w/2, padT + h + 25);
+
+            const maxDb = 40; const minDb = -60; const dbStep = 20;
+            bodeCtx.textAlign = 'right'; bodeCtx.textBaseline = 'middle';
+            for (let db = minDb; db <= maxDb; db += dbStep) {
+                let py = padT + h - ((db - minDb) / (maxDb - minDb)) * h;
+                bodeCtx.strokeStyle = '#444';
+                bodeCtx.beginPath(); bodeCtx.moveTo(padL, py); bodeCtx.lineTo(padL + w, py); bodeCtx.stroke();
+                bodeCtx.fillStyle = '#00ffff';
+                bodeCtx.fillText(db, padL - 8, py);
+            }
+            bodeCtx.save();
+            bodeCtx.translate(20, padT + h/2); bodeCtx.rotate(-Math.PI/2);
+            bodeCtx.fillStyle = '#00ffff'; bodeCtx.textAlign = 'center'; bodeCtx.fillText('Magnitude (dB)', 0, 0);
+            bodeCtx.restore();
+
+            const maxPhs = 180; const minPhs = -180; const phsStep = 45;
+            bodeCtx.textAlign = 'left'; bodeCtx.textBaseline = 'middle';
+            for (let phs = minPhs; phs <= maxPhs; phs += phsStep) {
+                let py = padT + h - ((phs - minPhs) / (maxPhs - minPhs)) * h;
+                bodeCtx.fillStyle = '#ff9800';
+                bodeCtx.fillText(phs + '°', padL + w + 8, py);
+            }
+            bodeCtx.save();
+            bodeCtx.translate(cw - 15, padT + h/2); bodeCtx.rotate(Math.PI/2);
+            bodeCtx.fillStyle = '#ff9800'; bodeCtx.textAlign = 'center'; bodeCtx.fillText('Phase (deg)', 0, 0);
+            bodeCtx.restore();
+
+            const pts = 500; 
+            let magPts = []; let phsPts = [];
+
+            for(let i=0; i<=pts; i++) {
+                let f = Math.pow(10, 1 + decades*(i/pts)); 
+                let x = solveAC(2 * Math.PI * f);
+                if(x) {
+                    let K = activeNodes.length - 1;
+                    let c1i = nodeToIndex[pinCh1]; let c2i = nodeToIndex[pinCh2];
+                    let r1 = c1i !== 0 ? x[c1i-1] : 0; let i1 = c1i !== 0 ? x[c1i-1+K] : 0;
+                    let r2 = c2i !== 0 ? x[c2i-1] : 0; let i2 = c2i !== 0 ? x[c2i-1+K] : 0;
+                    
+                    let m1 = Math.sqrt(r1*r1 + i1*i1); let m2 = Math.sqrt(r2*r2 + i2*i2);
+                    let db = (m1 > 1e-12 && m2 > 1e-12) ? 20 * Math.log10(m2 / m1) : -100;
+                    let phs = (Math.atan2(i2, r2) - Math.atan2(i1, r1)) * 180 / Math.PI;
+                    if (phs > 180) phs -= 360; if (phs < -180) phs += 360;
+
+                    let px = padL + i * (w / pts);
+                    let pyM = padT + h - ((db - minDb) / (maxDb - minDb)) * h; 
+                    let pyP = padT + h - ((phs - minPhs) / (maxPhs - minPhs)) * h;    
+
+                    pyM = Math.max(padT, Math.min(padT+h, pyM));
+                    pyP = Math.max(padT, Math.min(padT+h, pyP));
+
+                    magPts.push({x: px, y: pyM}); phsPts.push({x: px, y: pyP});
+                }
+            }
+
+            bodeCtx.save();
+            bodeCtx.beginPath();
+            bodeCtx.rect(padL, padT, w, h);
+            bodeCtx.clip();
+
+            bodeCtx.strokeStyle = '#00ffff'; bodeCtx.lineWidth = 2; bodeCtx.beginPath();
+            magPts.forEach((p, i) => i===0 ? bodeCtx.moveTo(p.x, p.y) : bodeCtx.lineTo(p.x, p.y)); bodeCtx.stroke();
+            
+            bodeCtx.strokeStyle = '#ff9800'; bodeCtx.lineWidth = 2; bodeCtx.beginPath();
+            phsPts.forEach((p, i) => i===0 ? bodeCtx.moveTo(p.x, p.y) : bodeCtx.lineTo(p.x, p.y)); bodeCtx.stroke();
+
+            bodeCtx.restore(); 
+
+            bodeCtx.strokeStyle = '#ccc'; bodeCtx.lineWidth = 2;
+            bodeCtx.strokeRect(padL, padT, w, h);
+        }
+
+        // --- TIME DOMAIN SOLVER ---
+        function buildAndSolve(dt, dcVoltsPos, dcVoltsNeg, vac, hasDcPos, hasDcNeg, hasAC, isOhmMode, clippedOpamps) {
+            const vSources = isOhmMode ? 0 : ((hasDcPos ? 1 : 0) + (hasDcNeg ? 1 : 0)); 
+            const numActive = activeNodes.length;
+            const K = (numActive - 1) + vSources;
+            if (K <= 0) return null;
+
+            const A = Array.from({length: K}, () => Array(K).fill(0));
+            const b = new Array(K).fill(0);
+            for (let i = 1; i < numActive; i++) A[i-1][i-1] += 1e-9;
+
+            components.forEach(c => {
+                if (c.type === 'OPAMP') {
+                    if(isOhmMode) return; 
+                    let i1 = nodeToIndex[c.v_plus]; let i2 = nodeToIndex[c.v_minus]; let iOut = nodeToIndex[c.v_out];
+                    if (clippedOpamps[c.id] !== undefined) {
+                        if (iOut !== 0) { A[iOut-1][iOut-1] += 100.0; b[iOut-1] += 100.0 * clippedOpamps[c.id]; }
+                    } else {
+                        let G_m = 100; let G_out = 0.001; let C_out = 15e-9;
+                        let g_eq = G_out + C_out / dt; let prev_Vout = prevVoltages[c.v_out] || 0; let i_hist = (C_out / dt) * prev_Vout;
+                        if (iOut !== 0) {
+                            A[iOut-1][iOut-1] += g_eq; b[iOut-1] += i_hist;
+                            if (i1 !== 0) A[iOut-1][i1-1] -= G_m; 
+                            if (i2 !== 0) A[iOut-1][i2-1] += G_m; 
+                        }
+                    }
+                    return;
+                } else if (c.type === 'DIFFAMP') {
+                    if(isOhmMode) return; 
+                    let iP = nodeToIndex[c.v_p]; let iQ = nodeToIndex[c.v_q]; 
+                    let iOut = nodeToIndex[c.v_out]; let iGnd = nodeToIndex[c.gnd];
+                    if (clippedOpamps[c.id] !== undefined) {
+                        if (iOut !== 0) { A[iOut-1][iOut-1] += 100.0; b[iOut-1] += 100.0 * clippedOpamps[c.id]; }
+                    } else {
+                        let Gm = 1000; let Gout = 0.001; let Cout = 15e-9;
+                        let g_eq = Gout + Cout / dt; let prev_Vout = prevVoltages[c.v_out] || 0; let i_hist = (Cout / dt) * prev_Vout;
+                        if (iOut !== 0) {
+                            A[iOut-1][iOut-1] += g_eq + Gm; b[iOut-1] += i_hist;
+                            if (iQ !== 0) A[iOut-1][iQ-1] -= Gm;
+                            if (iP !== 0) A[iOut-1][iP-1] += Gm;
+                            if (iGnd !== 0) A[iOut-1][iGnd-1] -= Gm;
+                        }
+                    }
+                    return;
+                }
+
+                let i1 = nodeToIndex[c.n1]; let i2 = nodeToIndex[c.n2]; let g = 0;
+                
+                if (c.type === 'POT') {
+                    let iw = nodeToIndex[c.wiper];
+                    let rA = Math.max(0.001, c.pos * c.val); let rB = Math.max(0.001, (1 - c.pos) * c.val);
+                    let gA = 1 / rA; let gB = 1 / rB;
+                    if (i1 !== 0) A[i1-1][i1-1] += gA;
+                    if (iw !== 0) A[iw-1][iw-1] += (gA + gB);
+                    if (i2 !== 0) A[i2-1][i2-1] += gB;
+                    if (i1 !== 0 && iw !== 0) { A[i1-1][iw-1] -= gA; A[iw-1][i1-1] -= gA; }
+                    if (iw !== 0 && i2 !== 0) { A[iw-1][i2-1] -= gB; A[i2-1][iw-1] -= gB; }
+                    return;
+                }
+                
+                if (c.type === 'R' || c.type === 'W') g = 1 / c.val;
+                else if (c.type === 'C') {
+                    g = c.val / dt; 
+                    let v1_prev = (c.n1 === 0) ? 0 : prevVoltages[c.n1]; let v2_prev = (c.n2 === 0) ? 0 : prevVoltages[c.n2];
+                    let I_eq = g * (v1_prev - v2_prev);
+                    if (i1 !== 0) b[i1-1] += I_eq; if (i2 !== 0) b[i2-1] -= I_eq;
+                } else if (c.type === 'L') {
+                    g = dt / c.val;
+                    let I_eq = c.i_hist || 0;
+                    if (i1 !== 0) b[i1-1] -= I_eq; if (i2 !== 0) b[i2-1] += I_eq;
+                }
+                if (g > 0) {
+                    if (i1 !== 0) A[i1-1][i1-1] += g; if (i2 !== 0) A[i2-1][i2-1] += g;
+                    if (i1 !== 0 && i2 !== 0) { A[i1-1][i2-1] -= g; A[i2-1][i1-1] -= g; }
+                }
+            });
+
+            if (pinDmmPos !== null && pinDmmNeg !== null && pinDmmPos !== pinDmmNeg) {
+                let i1 = nodeToIndex[pinDmmPos]; let i2 = nodeToIndex[pinDmmNeg];
+                if (isOhmMode) {
+                    if (i1 !== 0) b[i1-1] += 0.001; 
+                    if (i2 !== 0) b[i2-1] -= 0.001;
+                } else {
+                    let g = 1 / 30000000.0; 
+                    if (i1 !== 0) A[i1-1][i1-1] += g; if (i2 !== 0) A[i2-1][i2-1] += g;
+                    if (i1 !== 0 && i2 !== 0) { A[i1-1][i2-1] -= g; A[i2-1][i1-1] -= g; }
+                }
+            }
+
+            const iScopeGnd = (pinScopeGnd !== null) ? nodeToIndex[pinScopeGnd] : 0;
+            [pinCh1, pinCh2].forEach(p => {
+                if (p !== null && p !== pinScopeGnd) {
+                    let i1 = nodeToIndex[p]; let g = 1 / 1000000.0;
+                    if (i1 !== 0) A[i1-1][i1-1] += g; if (iScopeGnd !== 0) A[iScopeGnd-1][iScopeGnd-1] += g;
+                    if (i1 !== 0 && iScopeGnd !== 0) { A[i1-1][iScopeGnd-1] -= g; A[iScopeGnd-1][i1-1] -= g; }
+                }
+            });
+
+            const iDcGnd = (pinDcGnd !== null) ? nodeToIndex[pinDcGnd] : 0;
+            const iAcGnd = (pinAcNeg !== null) ? nodeToIndex[pinAcNeg] : 0;
+            if (iDcGnd !== 0) A[iDcGnd-1][iDcGnd-1] += 1e9;
+            if (iAcGnd !== 0) A[iAcGnd-1][iAcGnd-1] += 1e9;
+            if (iScopeGnd !== 0) A[iScopeGnd-1][iScopeGnd-1] += 1e9;
+
+            if (!isOhmMode && hasAC) {
+                let i1 = nodeToIndex[pinAcPos]; let i2 = nodeToIndex[pinAcNeg]; let g = 1 / 50.0;
+                if (i1 !== 0) A[i1-1][i1-1] += g; if (i2 !== 0) A[i2-1][i2-1] += g;
+                if (i1 !== 0 && i2 !== 0) { A[i1-1][i2-1] -= g; A[i2-1][i1-1] -= g; }
+                
+                let iNorton = vac * g;
+                if (i1 !== 0) b[i1-1] += iNorton; if (i2 !== 0) b[i2-1] -= iNorton;
+            }
+
+            let vIndex = 0;
+            if (!isOhmMode && hasDcPos) {
+                let i1 = nodeToIndex[pinDcPos]; let m = (numActive - 1) + vIndex;
+                if (i1 !== 0) { A[i1-1][m] += 1; A[m][i1-1] += 1; }
+                if (iDcGnd !== 0) { A[iDcGnd-1][m] -= 1; A[m][iDcGnd-1] -= 1; }
+                b[m] = dcVoltsPos; vIndex++;
+            }
+            if (!isOhmMode && hasDcNeg) {
+                let i1 = nodeToIndex[pinDcNeg]; let m = (numActive - 1) + vIndex;
+                if (i1 !== 0) { A[i1-1][m] += 1; A[m][i1-1] += 1; }
+                if (iDcGnd !== 0) { A[iDcGnd-1][m] -= 1; A[m][iDcGnd-1] -= 1; }
+                b[m] = dcVoltsNeg; vIndex++;
+            }
+            
+            try { return gaussianElimination(A, b); } catch (e) { return null; }
+        }
+
+        function stepPhysics() {
+            if(isPaused) { 
+                drawScope(); 
+                requestAnimationFrame(stepPhysics); 
+                return; 
+            }
+
+            const timebaseSec = tdivs[parseInt(slTDiv.value)];
+            const totalWindowSec = timebaseSec * 10; 
+            const dt = totalWindowSec / SCOPE_WIDTH; 
+            
+            let stepsPerFrame = Math.ceil(0.016 / dt);
+            if (stepsPerFrame > 15000) stepsPerFrame = 15000; 
+            
+            const trigLvl = parseFloat(slTrigLvl.value);
+            const edge = selEdge.value; const mode = selMode.value;
+            const dcVoltsPos = parseFloat(slDcVoltsPos.value);
+            const dcVoltsNeg = parseFloat(slDcVoltsNeg.value);
+            
+            const acAmp = parseFloat(slAcAmp.value);
+            const acFreq = Math.pow(10, parseFloat(slAcFreq.value));
+            const acType = selAcType.value;
+            const duty = parseFloat(document.getElementById('sl-duty').value);
+            const acOffset = parseFloat(document.getElementById('sl-ac-offset').value);
+            const noisePct = parseFloat(document.getElementById('sl-ac-noise').value);
+
+            const cpl1 = document.getElementById('sel-cpl1').value;
+            const cpl2 = document.getElementById('sel-cpl2').value;
+            const inv1 = document.getElementById('chk-inv1').checked;
+            const inv2 = document.getElementById('chk-inv2').checked;
+
+            let hasDcPos = (pinDcPos !== null && pinDcPos !== pinDcGnd);
+            let hasDcNeg = (pinDcNeg !== null && pinDcNeg !== pinDcGnd);
+            let hasAC = (pinAcPos !== null && pinAcNeg !== null && pinAcPos !== pinAcNeg);
+            let isOhmMode = selDmmMode.value === 'ohm';
+
+            let dmmSum = 0; let dmmSqSum = 0; let dmmSteps = 0;
+            let alpha = Math.min(1.0, dt * 2 * Math.PI * 2); // 2Hz cutoff for AC coupling
+
+            for(let step = 0; step < stepsPerFrame; step++) {
+                simTime += dt;
+                
+                let vac = 0;
+                if (hasAC && !isOhmMode) {
+                    let phase = 2 * Math.PI * acFreq * simTime;
+                    let frac = (phase % (2 * Math.PI)) / (2 * Math.PI);
+                    let dc = duty / 100;
+                    if (acType === 'sine') vac = acAmp * Math.sin(phase);
+                    else if (acType === 'square') vac = (frac < dc) ? acAmp : -acAmp;
+                    else if (acType === 'triangle') vac = acAmp * (2 / Math.PI) * Math.asin(Math.sin(phase));
+                    else if (acType === 'ramp') {
+                        if (dc < 0.001) dc = 0.001; if (dc > 0.999) dc = 0.999;
+                        if (frac < dc) vac = -acAmp + 2 * acAmp * (frac / dc); else vac = acAmp - 2 * acAmp * ((frac - dc) / (1 - dc));
+                    }
+                    else if (acType === 'pulse') vac = (frac < dc) ? acAmp : 0;
+                    else if (acType === 'ttl') vac = (frac < dc) ? 5.0 : 0;
+                    else if (acType === 'cmos') vac = (frac < dc) ? acAmp : 0;
+                    
+                    if (noisePct > 0) vac += acAmp * (noisePct / 100) * (Math.random() * 2 - 1);
+                    vac += acOffset;
+                }
+
+                if (activeNodes.length > 1) {
+                    let x = buildAndSolve(dt, dcVoltsPos, dcVoltsNeg, vac, hasDcPos, hasDcNeg, hasAC, isOhmMode, {});
+                    if (x !== null) {
+                        let clipped = {}; let needsRebuild = false;
+                        if (!isOhmMode) {
+                            components.forEach(c => {
+                                if (c.type === 'OPAMP' || c.type === 'DIFFAMP') {
+                                    let vOut = (nodeToIndex[c.v_out] !== 0) ? x[nodeToIndex[c.v_out]-1] : 0;
+                                    let vCC = (nodeToIndex[c.vcc] !== 0) ? x[nodeToIndex[c.vcc]-1] : 0;
+                                    let vEE = (nodeToIndex[c.vee] !== 0) ? x[nodeToIndex[c.vee]-1] : 0;
+                                    if (vOut > vCC) { clipped[c.id] = vCC; needsRebuild = true; }
+                                    else if (vOut < vEE) { clipped[c.id] = vEE; needsRebuild = true; }
+                                }
+                            });
+                            if (needsRebuild) x = buildAndSolve(dt, dcVoltsPos, dcVoltsNeg, vac, hasDcPos, hasDcNeg, hasAC, isOhmMode, clipped);
+                        }
+
+                        if (x !== null) {
+                            for (let i = 1; i < activeNodes.length; i++) {
+                                const v = x[i-1]; nodeVoltages[activeNodes[i]] = v; prevVoltages[activeNodes[i]] = v; 
+                            }
+                            components.forEach(c => {
+                                if(c.type === 'L') {
+                                    let i1 = nodeToIndex[c.n1]; let i2 = nodeToIndex[c.n2];
+                                    let v1 = (i1 !== 0) ? x[i1-1] : 0; let v2 = (i2 !== 0) ? x[i2-1] : 0;
+                                    c.i_hist += (dt / c.val) * (v1 - v2);
+                                }
+                            });
+                        }
+                    }
+                }
+
+                if (pinDmmPos !== null || pinDmmNeg !== null) {
+                    let pV = (pinDmmPos !== null) ? (nodeVoltages[pinDmmPos] || 0) : 0;
+                    let nV = (pinDmmNeg !== null) ? (nodeVoltages[pinDmmNeg] || 0) : 0;
+                    let instantV = pV - nV;
+                    dmmSum += instantV; dmmSqSum += (instantV * instantV); dmmSteps++;
+                }
+
+                let refV = (pinScopeGnd !== null) ? (nodeVoltages[pinScopeGnd] || 0) : 0;
+                let raw_v1 = (pinCh1 !== null) ? ((nodeVoltages[pinCh1] || 0) - refV) : 0;
+                let raw_v2 = (pinCh2 !== null) ? ((nodeVoltages[pinCh2] || 0) - refV) : 0;
+
+                v1_avg += (raw_v1 - v1_avg) * alpha;
+                v2_avg += (raw_v2 - v2_avg) * alpha;
+
+                let v1 = (cpl1 === 'ac') ? (raw_v1 - v1_avg) : raw_v1;
+                let v2 = (cpl2 === 'ac') ? (raw_v2 - v2_avg) : raw_v2;
+                
+                if (inv1) v1 = -v1;
+                if (inv2) v2 = -v2;
+
+                let currentTrigVolts = (pinCh1 !== null) ? v1 : ((pinCh2 !== null) ? v2 : 0);
+
+                if (scopeState === 'WAIT') {
+                    let triggered = false;
+                    if (edge === 'rising' && lastTrigVolts < trigLvl && currentTrigVolts >= trigLvl) triggered = true;
+                    if (edge === 'falling' && lastTrigVolts > trigLvl && currentTrigVolts <= trigLvl) triggered = true;
+                    waitTimer += dt;
+                    if (triggered || (mode === 'auto' && waitTimer > Math.max(dt * SCOPE_WIDTH * 0.5, 0.05))) {
+                        scopeState = 'CAPTURE'; scopeBuffer1 = []; scopeBuffer2 = []; waitTimer = 0;
+                    }
+                } 
+                else if (scopeState === 'CAPTURE') {
+                    scopeBuffer1.push(v1); scopeBuffer2.push(v2);
+                    if (scopeBuffer1.length >= SCOPE_WIDTH) { drawScope(); scopeState = 'DEAD_TIME'; deadTimer = 0; }
+                } 
+                else if (scopeState === 'DEAD_TIME') {
+                    deadTimer += dt;
+                    if (deadTimer > Math.min(dt * SCOPE_WIDTH * 0.1, 0.01)) { scopeState = 'WAIT'; lastTrigVolts = currentTrigVolts; }
+                }
+                lastTrigVolts = currentTrigVolts;
+            }
+
+            if (dmmSteps > 0 && performance.now() - lastDmmUITime > 250) {
+                if (selDmmMode.value === 'ohm') {
+                    let avgV = dmmSum / dmmSteps;
+                    let R = avgV / 0.001; 
+                    if (R > 2e7 || R < 0) dmmDisplay.innerText = "O.L Ω";
+                    else if (R > 1e6) dmmDisplay.innerText = (R/1e6).toFixed(3) + " MΩ";
+                    else if (R > 1e3) dmmDisplay.innerText = (R/1e3).toFixed(3) + " kΩ";
+                    else dmmDisplay.innerText = R.toFixed(2) + " Ω";
+                } else if (selDmmMode.value === 'dc') {
+                    dmmDisplay.innerText = (dmmSum / dmmSteps).toFixed(3) + " V";
+                } else {
+                    dmmDisplay.innerText = Math.sqrt(dmmSqSum / dmmSteps).toFixed(3) + " V";
+                }
+                lastDmmUITime = performance.now();
+            } else if (dmmSteps === 0) dmmDisplay.innerText = "0.000 V";
+
+            if (scopeState === 'WAIT' && mode === 'normal' && waitTimer > 0.1) { scopeBuffer1 = []; scopeBuffer2 = []; drawScope(); }
+
+            requestAnimationFrame(stepPhysics);
+        }
+
+        function gaussianElimination(A, b) {
+            const n = A.length;
+            for (let i = 0; i < n; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < n; k++) { if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k; }
+                const tempA = A[i]; A[i] = A[maxRow]; A[maxRow] = tempA;
+                const tempB = b[i]; b[i] = b[maxRow]; b[maxRow] = tempB;
+                
+                if (Math.abs(A[i][i]) < 1e-12) continue;
+
+                for (let k = i + 1; k < n; k++) {
+                    const factor = A[k][i] / A[i][i];
+                    for (let j = i; j < n; j++) A[k][j] -= factor * A[i][j];
+                    b[k] -= factor * b[i];
+                }
+            }
+            const x = new Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) {
+                if (Math.abs(A[i][i]) < 1e-12) {
+                    x[i] = 0; 
+                } else {
+                    let sum = 0;
+                    for (let j = i + 1; j < n; j++) sum += A[i][j] * x[j];
+                    x[i] = (b[i] - sum) / A[i][i];
+                }
+            }
+            return x;
+        }
+
+        const PIXELS_PER_DIV_Y = canvas.height / 10;
+        const PIXELS_PER_DIV_X = canvas.width / 10;
+
+        function drawScope() {
+            ctx.fillStyle = '#001100'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#004400'; ctx.lineWidth = 1; ctx.beginPath();
+            for(let x=0; x<=canvas.width; x+=PIXELS_PER_DIV_X) { ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); }
+            for(let y=0; y<=canvas.height; y+=PIXELS_PER_DIV_Y) { ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); }
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#006600'; ctx.beginPath(); 
+            ctx.moveTo(0, canvas.height/2); ctx.lineTo(canvas.width, canvas.height/2); 
+            ctx.moveTo(canvas.width/2, 0); ctx.lineTo(canvas.width/2, canvas.height); ctx.stroke();
+
+            const vDiv1 = parseFloat(slVDiv1.value); const vDiv2 = parseFloat(slVDiv2.value);
+            const pos1 = parseFloat(slPos1.value); const pos2 = parseFloat(slPos2.value);
+            const isXY = selDispMode.value === 'xy';
+            const tb = tdivs[parseInt(slTDiv.value)];
+
+            if (isXY) {
+                ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px monospace';
+                ctx.fillText(`X-Y MODE | X(CH1): ${vDiv1}V/  Y(CH2): ${vDiv2}V/`, 10, 20);
+
+                if ((pinCh1 !== null || pinCh2 !== null) && Math.max(scopeBuffer1.length, scopeBuffer2.length) > 0) {
+                    ctx.fillStyle = '#ffeb3b'; ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 2; ctx.beginPath();
+                    const len = Math.max(scopeBuffer1.length, scopeBuffer2.length);
+                    for(let i=0; i<len; i++) {
+                        const v1 = (pinCh1 !== null && scopeBuffer1[i] !== undefined) ? scopeBuffer1[i] : 0;
+                        const v2 = (pinCh2 !== null && scopeBuffer2[i] !== undefined) ? scopeBuffer2[i] : 0;
+                        const px = (canvas.width / 2) + (((v1 / vDiv1) + pos1) * PIXELS_PER_DIV_X);
+                        const py = (canvas.height / 2) - (((v2 / vDiv2) + pos2) * PIXELS_PER_DIV_Y);
+                        if (i===0) { ctx.moveTo(px, py); ctx.arc(px, py, 1.5, 0, Math.PI*2); } else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke(); ctx.fill(); 
+                }
+            } else {
+                let activeVDiv = (pinCh1 !== null) ? vDiv1 : ((pinCh2 !== null) ? vDiv2 : vDiv1);
+                let activePos = (pinCh1 !== null) ? pos1 : ((pinCh2 !== null) ? pos2 : pos1);
+                const trigLvl = parseFloat(slTrigLvl.value);
+                const trigY = (canvas.height / 2) - (((trigLvl / activeVDiv) + activePos) * PIXELS_PER_DIV_Y);
+                ctx.strokeStyle = 'rgba(255, 204, 0, 0.5)'; ctx.setLineDash([5, 5]); ctx.beginPath();
+                ctx.moveTo(0, trigY); ctx.lineTo(canvas.width, trigY); ctx.stroke(); ctx.setLineDash([]); 
+
+                ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px monospace';
+                ctx.fillText(`CH1: ${vDiv1}V/  CH2: ${vDiv2}V/  M: ${getTimebaseString()}`, 10, 20);
+
+                if (pinCh1 !== null && scopeBuffer1.length > 0) {
+                    ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 2; ctx.beginPath();
+                    for(let i=0; i<scopeBuffer1.length; i++) {
+                        const y = (canvas.height / 2) - (((scopeBuffer1[i] / vDiv1) + pos1) * PIXELS_PER_DIV_Y);
+                        if (i===0) ctx.moveTo(i,y); else ctx.lineTo(i,y);
+                    }
+                    ctx.stroke();
+                }
+                if (pinCh2 !== null && scopeBuffer2.length > 0) {
+                    ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 2; ctx.beginPath();
+                    for(let i=0; i<scopeBuffer2.length; i++) {
+                        const y = (canvas.height / 2) - (((scopeBuffer2[i] / vDiv2) + pos2) * PIXELS_PER_DIV_Y);
+                        if (i===0) ctx.moveTo(i,y); else ctx.lineTo(i,y);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            const cursorMode = selCursorMode.value;
+            if (cursorMode !== 'none' && !isXY) {
+                const c1Val = parseFloat(slC1.value) / 1000; 
+                const c2Val = parseFloat(slC2.value) / 1000;
+                
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+
+                let readouts = [];
+
+                if (cursorMode === 'time') {
+                    let px1 = c1Val * canvas.width;
+                    let px2 = c2Val * canvas.width;
+
+                    ctx.strokeStyle = '#ff9800'; 
+                    ctx.beginPath(); ctx.moveTo(px1, 0); ctx.lineTo(px1, canvas.height); ctx.stroke();
+                    ctx.strokeStyle = '#00ffff'; 
+                    ctx.beginPath(); ctx.moveTo(px2, 0); ctx.lineTo(px2, canvas.height); ctx.stroke();
+
+                    let t1 = (px1 / PIXELS_PER_DIV_X) * tb;
+                    let t2 = (px2 / PIXELS_PER_DIV_X) * tb;
+                    let dt = Math.abs(t2 - t1);
+                    let freq = dt > 0 ? 1/dt : 0;
+
+                    let fmtT = t => t < 1e-6 ? (t*1e9).toFixed(1) + " ns" : (t < 1e-3 ? (t*1e6).toFixed(3) + " µs" : (t*1e3).toFixed(3) + " ms");
+                    let fmtF = f => f > 1e6 ? (f/1e6).toFixed(3) + " MHz" : (f > 1e3 ? (f/1e3).toFixed(3) + " kHz" : f.toFixed(2) + " Hz");
+
+                    readouts.push({text: `T1: ${fmtT(t1)}`, color: '#fff'});
+                    readouts.push({text: `T2: ${fmtT(t2)}`, color: '#fff'});
+                    readouts.push({text: `ΔT: ${fmtT(dt)}`, color: '#ffeb3b'});
+                    if (freq > 0) readouts.push({text: `1/ΔT: ${fmtF(freq)}`, color: '#ffeb3b'});
+
+                } else if (cursorMode === 'voltage') {
+                    let py1 = (1 - c1Val) * canvas.height; 
+                    let py2 = (1 - c2Val) * canvas.height;
+
+                    ctx.strokeStyle = '#ff9800'; 
+                    ctx.beginPath(); ctx.moveTo(0, py1); ctx.lineTo(canvas.width, py1); ctx.stroke();
+                    ctx.strokeStyle = '#00ffff'; 
+                    ctx.beginPath(); ctx.moveTo(0, py2); ctx.lineTo(canvas.width, py2); ctx.stroke();
+
+                    let showCh1 = (pinCh1 !== null) || (pinCh1 === null && pinCh2 === null);
+                    let showCh2 = (pinCh2 !== null);
+
+                    if (showCh1) {
+                        let v1_ch1 = (((canvas.height/2) - py1) / PIXELS_PER_DIV_Y - pos1) * vDiv1;
+                        let v2_ch1 = (((canvas.height/2) - py2) / PIXELS_PER_DIV_Y - pos1) * vDiv1;
+                        let dv_ch1 = Math.abs(v2_ch1 - v1_ch1);
+
+                        readouts.push({text: `V1: ${v1_ch1.toFixed(2)}V (CH1)`, color: '#00ff00'});
+                        readouts.push({text: `V2: ${v2_ch1.toFixed(2)}V (CH1)`, color: '#00ff00'});
+                        readouts.push({text: `ΔV: ${dv_ch1.toFixed(2)}V (CH1)`, color: '#00ff00'});
+                    }
+                    if (showCh2) {
+                        let v1_ch2 = (((canvas.height/2) - py1) / PIXELS_PER_DIV_Y - pos2) * vDiv2;
+                        let v2_ch2 = (((canvas.height/2) - py2) / PIXELS_PER_DIV_Y - pos2) * vDiv2;
+                        let dv_ch2 = Math.abs(v2_ch2 - v1_ch2);
+
+                        readouts.push({text: `V1: ${v1_ch2.toFixed(2)}V (CH2)`, color: '#00ffff'});
+                        readouts.push({text: `V2: ${v2_ch2.toFixed(2)}V (CH2)`, color: '#00ffff'});
+                        readouts.push({text: `ΔV: ${dv_ch2.toFixed(2)}V (CH2)`, color: '#00ffff'});
+                    }
+                }
+                ctx.setLineDash([]);
+
+                let boxHeight = readouts.length * 15 + 10;
+                let boxWidth = 145; 
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.fillRect(canvas.width - boxWidth - 5, 10, boxWidth, boxHeight);
+                ctx.font = '11px monospace';
+                readouts.forEach((r, idx) => {
+                    ctx.fillStyle = r.color;
+                    ctx.fillText(r.text, canvas.width - boxWidth + 5, 25 + idx * 15);
+                });
+            }
+        }
+
+        updateTopology();
+        requestAnimationFrame(stepPhysics);
+        
+        window.onload = () => {
+            document.querySelector('[data-tool="wire"]').click();
+        };
+    </script>
+</body>
+</html>
